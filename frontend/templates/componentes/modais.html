@@ -1,0 +1,78 @@
+{% load notelab %}
+{% comment %}
+    Janelas usadas em várias páginas. Abertas por botões com data-modal="#id"
+    (ver interface.js → iniciarModais). Visual: card branco com shadow-media.
+{% endcomment %}
+
+{# ---------------------------------------------------------------- dar baixa (exige senha) #}
+<dialog id="modal-baixa" aria-labelledby="baixa-titulo" class="w-full max-w-md rounded-3xl bg-white p-0 shadow-media ring-1 ring-stone-200">
+    <form method="post" class="p-6">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <div class="flex items-start gap-4">
+            <span class="tile bg-red-100 text-red-600">{% icon 'triangle-alert' 'h-5 w-5' %}</span>
+            <div class="flex-1">
+                <h2 id="baixa-titulo" class="text-lg font-semibold tracking-tight">Dar baixa em <span data-fill="numero"></span></h2>
+                <p class="mt-1 text-sm text-stone-600">O notebook sai de circulação (não pode ser emprestado nem conta na agenda) até ser marcado como reparado.</p>
+            </div>
+            <button type="button" data-fechar class="rounded-xl p-2 text-stone-600 hover:bg-stone-50" aria-label="Fechar">{% icon 'x' 'h-5 w-5' %}</button>
+        </div>
+        <label class="mt-5 block">
+            <span class="rotulo">O que aconteceu?</span>
+            <textarea name="motivo" rows="3" required maxlength="1000" class="campo-input"
+                      placeholder="Ex.: tela trincada, não liga, teclado falhando…"></textarea>
+        </label>
+        <div class="mt-4 flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-amber-200">
+            {% icon 'lock' 'h-4 w-4 shrink-0' %} Ação protegida: confirme com a sua senha para autorizar.
+        </div>
+        <label class="mt-3 block">
+            <span class="rotulo">Sua senha</span>
+            <input type="password" name="senha" required autocomplete="current-password" class="campo-input">
+        </label>
+        <div class="mt-6 flex justify-end gap-2">
+            <button type="button" data-fechar class="btn btn-fantasma">Cancelar</button>
+            <button class="btn btn-perigo">{% icon 'triangle-alert' %}Confirmar baixa</button>
+        </div>
+    </form>
+</dialog>
+
+{# ---------------------------------------------------------------- reparo #}
+<dialog id="modal-reparar" aria-labelledby="reparar-titulo" class="w-full max-w-md rounded-3xl bg-white p-0 shadow-media ring-1 ring-stone-200">
+    <form method="post" class="p-6">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <div class="flex items-start gap-4">
+            <span class="tile bg-amber-100 text-amber-700">{% icon 'wrench' 'h-5 w-5' %}</span>
+            <div class="flex-1">
+                <h2 id="reparar-titulo" class="text-lg font-semibold tracking-tight"><span data-fill="numero"></span> reparado?</h2>
+                <p class="mt-1 text-sm text-stone-600">Ele volta a ficar disponível para empréstimos e agendamentos.</p>
+            </div>
+            <button type="button" data-fechar class="rounded-xl p-2 text-stone-600 hover:bg-stone-50" aria-label="Fechar">{% icon 'x' 'h-5 w-5' %}</button>
+        </div>
+        <label class="mt-5 block">
+            <span class="rotulo">O que foi feito <span class="font-normal text-stone-500">(opcional)</span></span>
+            <textarea name="solucao" rows="2" class="campo-input" placeholder="Ex.: tela substituída pela assistência"></textarea>
+        </label>
+        <div class="mt-6 flex justify-end gap-2">
+            <button type="button" data-fechar class="btn btn-fantasma">Cancelar</button>
+            <button class="btn btn-primario">{% icon 'check' %}Confirmar reparo</button>
+        </div>
+    </form>
+</dialog>
+
+{# ---------------------------------------------------------------- confirmação genérica (form data-confirmar) #}
+<dialog id="modal-confirmar" class="w-full max-w-md rounded-3xl bg-white p-0 shadow-media ring-1 ring-stone-200">
+    <div class="p-6">
+        <div class="flex items-start gap-4">
+            <span class="tile bg-stone-100 text-stone-700">{% icon 'info' 'h-5 w-5' %}</span>
+            <div class="flex-1">
+                <h2 class="text-lg font-semibold tracking-tight">Confirmar ação</h2>
+                <p class="mt-1 text-sm text-stone-600" data-fill="texto"></p>
+            </div>
+        </div>
+        <div class="mt-6 flex justify-end gap-2">
+            <button type="button" data-fechar class="btn btn-fantasma">Cancelar</button>
+            <button type="button" data-ok class="btn btn-primario">{% icon 'check' %}Confirmar</button>
+        </div>
+    </div>
+</dialog>

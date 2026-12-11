@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% load notelab %}
+{% block title %}Agenda{% endblock %}
+{% block eyebrow %}Reservas{% endblock %}
+{% block page_title %}Agenda{% endblock %}
+{% block topbar_acoes %}
+    <a href="{% url 'agenda_novo' %}?data={{ dia_selecionado|date:'Y-m-d' }}" class="btn btn-primario">{% icon 'calendar-plus' %}<span class="hidden sm:inline">Novo agendamento</span></a>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+
+    {# ================================================================ calendário #}
+    <article class="card self-start p-5 md:p-6 lg:col-span-8">
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2 text-stone-600">
+                <a href="?ano={{ anterior.year }}&mes={{ anterior.month }}" class="btn-icone" aria-label="Mês anterior">{% icon 'chevron-left' %}</a>
+                <a href="?ano={{ seguinte.year }}&mes={{ seguinte.month }}" class="btn-icone" aria-label="Próximo mês">{% icon 'chevron-right' %}</a>
+            </div>
+            <h2 class="text-xl font-semibold tracking-tight md:text-2xl">{{ nome_do_mes }} <span class="font-medium text-stone-500">{{ ano }}</span></h2>
+            {% if not e_mes_atual %}<a href="?" class="btn btn-sm btn-contorno">Hoje</a>{% endif %}
+            <div class="ml-auto flex flex-wrap items-center gap-4 text-xs text-stone-600">
+                <span class="flex items-center gap-1.5"><i class="h-2 w-5 rounded-full bg-gradient-to-r from-emerald-400 to-green-500"></i>tranquilo</span>
+                <span class="flex items-center gap-1.5"><i class="h-2 w-5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500"></i>cheio</span>
+                <span class="flex items-center gap-1.5"><i class="h-2 w-5 rounded-full bg-gradient-to-r from-rose-400 to-red-500"></i>lotado</span>
+                <span class="font-medium text-stone-700">{{ frota }} em funcionamento</span>
+            </div>
+        </div>
+
+        <div class="mt-5 grid grid-cols-7 gap-1.5 text-center text-xs font-medium text-stone-600 md:gap-2">
+            {% for d in dias_da_semana %}<div>{{ d }}</div>{% endfor %}
+        </div>
+        <div class="mt-2 grid grid-cols-7 gap-1.5 md:gap-2">
+            {% for semana in semanas %}{% for dia in semana %}
+            {% if dia.fora_do_mes %}
+            <a href="?ano={{ dia.data.year }}&mes={{ dia.data.month }}&dia={{ dia.data|date:'Y-m-d' }}" class="min-h-[64px] rounded-xl p-1.5 text-left text-xs text-stone-400 hover:bg-stone-50 md:min-h-[96px] md:p-2">{{ dia.data.day }}</a>
+            {% else %}
+            <a href="?ano={{ dia.data.year }}&mes={{ dia.data.month }}&dia={{ dia.data|date:'Y-m-d' }}"
+               title="{% if dia.pico %}Pico de {{ dia.pico }} de {{ frota }} notebooks reservados{% endif %}"
+               class="flex min-h-[64px] flex-col rounded-xl p-1.5 text-left ring-1 transition md:min-h-[96px] md:p-2 {% if dia.selecionado %}bg-stone-900 text-stone-100 ring-stone-900{% else %}bg-stone-50 ring-stone-200 hover:bg-white{% if dia.passado %} opacity-75{% endif %}{% endif %}">
+                <span class="flex items-center gap-1 text-xs font-semibold {% if dia.fim_de_semana and not dia.selecionado %}text-stone-500{% endif %}">
+                    {{ dia.data.day }}
+                    {% if dia.hoje and not dia.selecionado %}<span class="rounded-full bg-stone-900 px-1.5 text-[10px] font-medium text-stone-100">hoje</span>{% endif %}
+                </span>
+                {% for ag in dia.agendamentos|slice:":2" %}{% estilo_tipo ag.tipo as t %}
+                <span class="mt-1 hidden truncate rounded-md px-1.5 py-0.5 text-[11px] font-medium md:block {% if dia.selecionado %}bg-stone-800 text-stone-200{% else %}{{ t.chip }}{% endif %}{% if ag.cancelado %} line-through opacity-60{% endif %}">{{ ag.hora_inicio|time:"H:i" }} {{ ag.titulo }}</span>
+                {% endfor %}
+                {% if dia.agendamentos|length > 2 %}<span class="mt-0.5 hidden text-[11px] md:block {% if dia.selecionado %}text-stone-300{% else %}text-stone-600{% endif %}">+{{ dia.agendamentos|length|add:"-2" }} mais</span>{% endif %}
+                {% if dia.agendamentos %}<span class="mt-1 flex gap-0.5 md:hidden">{% for ag in dia.agendamentos|slice:":4" %}<i class="h-1 w-1 rounded-full {% if dia.selecionado %}bg-amber-400{% else %}bg-orange-500{% endif %}"></i>{% endfor %}</span>{% endif %}
+                {% if dia.pico %}
+                <span class="mt-auto block h-1 w-full overflow-hidden rounded-full {% if dia.selecionado %}bg-stone-700{% else %}bg-stone-200{% endif %}">
+                    <span class="block h-full rounded-full bg-gradient-to-r {% if dia.carga >= 85 %}from-rose-400 to-red-500{% elif dia.carga >= 50 %}from-amber-400 to-orange-500{% else %}from-emerald-400 to-green-500{% endif %}" style="width:{{ dia.carga }}%"></span>
+                </span>
+                {% endif %}
+            </a>
+            {% endif %}
+            {% endfor %}{% endfor %}
+        </div>
+    </article>
+
+    {# ================================================================ dia selecionado #}
+    <div class="space-y-4 lg:col-span-4">
+        <article class="card">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="text-sm font-medium text-stone-600 first-letter:uppercase">{{ dia_selecionado|date:"l" }}</p>
+                    <h2 class="titulo-card">{{ dia_selecionado|date:"j \d\e F" }}</h2>
+                </div>
+                {% if dia_selecionado >= hoje %}<a href="{% url 'agenda_novo' %}?data={{ dia_selecionado|date:'Y-m-d' }}" class="btn btn-sm btn-primario">{% icon 'plus' 'h-3 w-3' %}Agendar</a>{% endif %}
+            </div>
+
+            <div class="bloco mt-5 p-4">
+                <div class="flex items-center justify-between text-sm">
+                    <p class="font-medium">Pico de reserva</p>
+                    <p class="text-stone-600">{{ pico_do_dia }} de {{ frota }}</p>
+                </div>
+                <div class="mt-2 flex items-center gap-2">
+                    {% with pct=pico_do_dia|porcento:frota %}
+                    <div class="barra"><span class="bg-gradient-to-r {% if pct >= 85 %}from-rose-400 to-red-500{% elif pct >= 50 %}from-amber-400 to-orange-500{% else %}from-emerald-400 to-green-500{% endif %}" style="width:{{ pct }}%"></span></div>
+                    <p class="text-xs font-medium text-stone-700">{{ pct }}%</p>
+                    {% endwith %}
+                </div>
+            </div>
+
+            <div class="mt-4 space-y-3">
+                {% for ag in agendamentos_do_dia %}{% estilo_tipo ag.tipo as t %}
+                <a href="{% url 'agenda_detalhe' ag.pk %}" class="block rounded-2xl p-4 ring-1 transition hover:bg-white {% if ag.retirados and not ag.cancelado %}bg-emerald-50 ring-emerald-200{% else %}bg-stone-50 ring-stone-200{% endif %}{% if ag.cancelado %} opacity-60{% endif %}">
+                    <div class="flex items-center gap-3">
+                        {% if ag.retirados and not ag.cancelado %}<span class="tile bg-emerald-500 text-white">{% icon 'check' 'h-5 w-5' %}</span>
+                        {% else %}<span class="tile {{ t.tile }}">{% icon t.icone 'h-5 w-5' %}</span>{% endif %}
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate font-medium">{{ ag.titulo }}</p>
+                            <p class="text-sm text-stone-600">{{ ag.hora_inicio|time:"H:i" }} – {{ ag.hora_fim|time:"H:i" }}</p>
+                        </div>
+                        {% if ag.cancelado %}<span class="pill bg-stone-200 text-stone-600 line-through">Cancelado</span>
+                        {% elif ag.retirados %}<span class="pill bg-emerald-100 text-emerald-700">Retirado</span>
+                        {% elif ag.em_andamento %}<span class="pill bg-orange-100 text-orange-700">Agora</span>
+                        {% elif ag.passado %}<span class="pill bg-stone-200 text-stone-600">Encerrado</span>
+                        {% else %}<span class="pill bg-stone-200 text-stone-700">Agendado</span>{% endif %}
+                    </div>
+                    <div class="mt-3 flex items-center justify-between text-xs text-stone-600">
+                        <span class="flex items-center gap-1.5 truncate">{% icon 'user' 'h-3.5 w-3.5' %}{{ ag.solicitante }} · {{ ag.get_tipo_display }}</span>
+                        <span class="flex items-center gap-1 font-medium text-stone-700">{% icon 'laptop' 'h-3.5 w-3.5' %}{{ ag.quantidade }}</span>
+                    </div>
+                </a>
+                {% empty %}
+                <div class="vazio">{% icon 'calendar-x' 'mx-auto h-6 w-6 text-stone-500' %}<p class="mt-2">Nenhuma reserva neste dia.</p></div>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="card">
+            <h2 class="titulo-card-sm">Por tipo, em {{ nome_do_mes|lower }}</h2>
+            {% if por_tipo %}
+            <div class="mt-4 grid grid-cols-3 gap-3 text-center">
+                {% for item in por_tipo %}{% estilo_tipo item.tipo as t %}
+                <div class="rounded-2xl p-3 {{ t.chip }}"><p class="text-xs font-medium">{{ item.nome }}</p><p class="text-sm font-semibold text-stone-900">{{ item.total }}</p></div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="mt-2 text-sm text-stone-600">Nenhuma reserva confirmada neste mês.</p>
+            {% endif %}
+        </article>
+
+        <article class="card">
+            <h2 class="titulo-card-sm">Próximos</h2>
+            <div class="mt-4 space-y-3">
+                {% for ag in proximos %}{% estilo_tipo ag.tipo as t %}
+                <a href="{% url 'agenda_detalhe' ag.pk %}" class="-mx-2 flex items-center gap-3 rounded-2xl p-2 hover:bg-stone-50">
+                    <span class="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg leading-none {{ t.tile }}">
+                        <span class="text-sm font-semibold">{{ ag.data|date:"d" }}</span><span class="text-[10px] uppercase">{{ ag.data|date:"b" }}</span>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-medium">{{ ag.titulo }}</p>
+                        <p class="truncate text-xs text-stone-600">{{ ag.hora_inicio|time:"H:i" }}–{{ ag.hora_fim|time:"H:i" }} · {{ ag.solicitante }}</p>
+                    </div>
+                    <span class="inline-flex items-center gap-1 text-sm font-medium text-stone-700">{% icon 'laptop' 'h-3.5 w-3.5' %}{{ ag.quantidade }}</span>
+                </a>
+                {% empty %}
+                <p class="text-sm text-stone-600">Nenhum agendamento futuro.</p>
+                {% endfor %}
+            </div>
+        </article>
+    </div>
+</div>
+{% endblock %}

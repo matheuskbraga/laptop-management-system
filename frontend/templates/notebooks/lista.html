@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load notelab %}
+{% block title %}Notebooks{% endblock %}
+{% block eyebrow %}Inventário{% endblock %}
+{% block page_title %}Notebooks{% endblock %}
+{% block topbar_acoes %}
+    <a href="{% url 'notebook_novo' %}" class="btn btn-primario">{% icon 'plus' %}<span class="hidden sm:inline">Cadastrar</span></a>
+{% endblock %}
+
+{% block content %}
+{# ================================================================ barra de filtros #}
+<div class="mb-6 flex flex-wrap items-center gap-3 rounded-3xl bg-white p-3 shadow-card ring-1 ring-stone-200">
+    {# Abas = pills do "week strip" do DS (selecionada ink). A lista "abas" vem de views/notebooks.py #}
+    <nav class="flex flex-wrap gap-2 text-xs font-medium text-stone-700">
+        {% for aba in abas %}
+        <a href="?status={{ aba.status }}{% if q %}&q={{ q|urlencode }}{% endif %}"
+           class="inline-flex items-center gap-2 rounded-xl px-3 py-2 {% if aba.ativa %}bg-stone-900 text-stone-100{% else %}bg-stone-50 ring-1 ring-stone-200 hover:bg-white{% endif %}">
+            {{ aba.texto }}
+            <span class="rounded-md px-1.5 text-[11px] tabular-nums {% if aba.ativa %}bg-stone-700{% elif aba.status == 'quebrado' %}bg-red-100 text-red-700{% else %}bg-stone-200{% endif %}">{{ aba.total }}</span>
+        </a>
+        {% endfor %}
+    </nav>
+
+    <form method="get" class="relative ml-auto min-w-[220px] flex-1 sm:max-w-xs">
+        {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+        {% icon 'search' 'pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500' %}
+        <input id="busca-notebooks" type="search" name="q" value="{{ q }}" placeholder="Buscar número, modelo ou pessoa…" autocomplete="off"
+               class="w-full rounded-xl bg-stone-50 py-2 pl-9 pr-3 text-sm ring-1 ring-stone-200 placeholder:text-stone-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-stone-900">
+    </form>
+
+    <div class="flex items-center gap-1 rounded-xl bg-stone-50 p-1 ring-1 ring-stone-200">
+        <button type="button" data-vista="grade" class="rounded-lg p-1.5 text-stone-600" title="Grade">{% icon 'layout-grid' %}</button>
+        <button type="button" data-vista="lista" class="rounded-lg p-1.5 text-stone-600" title="Lista">{% icon 'list' %}</button>
+    </div>
+</div>
+
+{% if notebooks %}
+    {# O mesmo inventário em dois formatos; notebooks.js mostra um ou outro #}
+    <div data-vista-conteudo="grade" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {% for nb in notebooks %}{% include 'componentes/card_notebook.html' %}{% endfor %}
+    </div>
+    <div data-vista-conteudo="lista" class="card hidden space-y-3 p-4">
+        {% for nb in notebooks %}{% include 'componentes/linha_notebook.html' %}{% endfor %}
+    </div>
+    <div id="filtro-vazio" class="card hidden p-12 text-center">
+        <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-600">{% icon 'search-x' 'h-6 w-6' %}</span>
+        <p class="mt-4 font-medium">Nenhum notebook encontrado</p>
+        <p class="mt-1 text-sm text-stone-600">Tente outro termo ou troque o filtro.</p>
+    </div>
+{% else %}
+    <div class="card p-12 text-center">
+        <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-stone-100 text-stone-600">{% if q or status %}{% icon 'search-x' 'h-6 w-6' %}{% else %}{% icon 'laptop' 'h-6 w-6' %}{% endif %}</span>
+        {% if q or status %}
+            <p class="mt-4 font-medium">Nenhum notebook encontrado</p>
+            <p class="mt-1 text-sm text-stone-600">Tente outro termo ou troque o filtro.</p>
+        {% else %}
+            <p class="mt-4 font-medium">Nenhum notebook cadastrado ainda</p>
+            <a href="{% url 'notebook_novo' %}" class="btn btn-primario mt-4">{% icon 'plus' %}Cadastrar o primeiro</a>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}

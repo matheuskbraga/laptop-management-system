@@ -1,0 +1,272 @@
+{% extends 'base.html' %}
+{% load notelab humanize %}
+{% block title %}Painel{% endblock %}
+{% block eyebrow %}Visão geral{% endblock %}
+{% block page_title %}Painel de controle{% endblock %}
+{% block topbar_acoes %}
+    <a href="{% url 'agenda_novo' %}" class="btn btn-contorno">{% icon 'calendar-plus' %}<span class="hidden sm:inline">Agendar</span></a>
+    <a href="{% url 'emprestimo_novo' %}" class="btn btn-primario">{% icon 'zap' %}<span class="hidden sm:inline">Novo empréstimo</span></a>
+{% endblock %}
+
+{% block content %}
+{# ================================================================ destaque + números #}
+<section class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+
+    <article class="card-ink lg:col-span-5">
+        <div class="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-gradient-to-tr from-amber-400/30 via-orange-500/20 to-transparent blur-2xl"></div>
+        {% icon 'laptop' 'pointer-events-none absolute -bottom-6 -right-4 h-44 w-44 text-stone-800' %}
+        <div class="relative flex h-full flex-col">
+            <p class="text-xs font-medium uppercase tracking-[.12em] text-stone-300">{{ hoje|date:"l, j \d\e F" }}</p>
+            <p class="mt-3 text-2xl font-semibold tracking-tight text-white md:text-3xl">{{ resumo.funcionando }} de {{ resumo.total }} notebook{{ resumo.total|pluralize }}<br>em operação</p>
+            <p class="mt-2 max-w-sm text-sm text-stone-200">
+                {{ resumo.emprestado }} emprestado{{ resumo.emprestado|pluralize }} agora{% if atrasados %}, {{ atrasados|length }} com devolução atrasada{% endif %}.
+                {% if agenda_hoje %}Há {{ agenda_hoje|length }} reserva{{ agenda_hoje|length|pluralize }} na agenda de hoje.{% else %}Nenhuma reserva para hoje.{% endif %}
+            </p>
+            <div class="mt-auto flex flex-wrap items-center gap-2 pt-8">
+                <a href="{% url 'emprestimo_novo' %}" class="btn btn-sm btn-claro">Registrar saída {% icon 'arrow-right' 'h-3 w-3' %}</a>
+                {% if atrasados %}<a href="#emprestimos" class="btn btn-sm text-stone-200 hover:bg-stone-700/40">Ver atrasados</a>{% endif %}
+                <a href="{% url 'relatorio' %}" class="btn btn-sm text-stone-200 hover:bg-stone-700/40">{% icon 'chart-column' 'h-3.5 w-3.5' %}Relatório de uso</a>
+            </div>
+        </div>
+    </article>
+
+    <div class="grid grid-cols-2 gap-4 lg:col-span-7">
+        <a href="{% url 'notebooks' %}" class="card card-link p-5">
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-stone-600">Inventário</p>
+                <span class="tile-sm bg-stone-100 text-stone-700">{% icon 'laptop' 'h-5 w-5' %}</span>
+            </div>
+            <p class="mt-4 text-3xl font-semibold tracking-tight tabular-nums">{{ resumo.total }}<span class="ml-1 text-base font-medium text-stone-600">notebooks</span></p>
+            <p class="mt-1 text-xs text-stone-600">cadastrados no laboratório</p>
+        </a>
+        <a href="{% url 'notebooks' %}?status=disponivel" class="card card-link p-5">
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-stone-600">Disponíveis</p>
+                <span class="tile-sm bg-emerald-100 text-emerald-600">{% icon 'check' 'h-5 w-5' %}</span>
+            </div>
+            <p class="mt-4 text-3xl font-semibold tracking-tight tabular-nums">{{ resumo.disponivel }}</p>
+            <div class="mt-3 flex items-center gap-2">
+                <div class="barra"><span class="bg-gradient-to-r from-emerald-400 to-green-500" style="width:{{ resumo.disponivel|porcento:resumo.total }}%"></span></div>
+                <p class="text-xs font-medium text-stone-700">{{ resumo.disponivel|porcento:resumo.total }}%</p>
+            </div>
+        </a>
+        <a href="{% url 'notebooks' %}?status=emprestado" class="card card-link p-5">
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-stone-600">Emprestados</p>
+                <span class="tile-sm bg-blue-100 text-blue-600">{% icon 'arrow-left-right' 'h-5 w-5' %}</span>
+            </div>
+            <p class="mt-4 text-3xl font-semibold tracking-tight tabular-nums">{{ resumo.emprestado }}</p>
+            <div class="mt-3 flex items-center gap-2">
+                <div class="barra"><span class="bg-gradient-to-r from-blue-400 to-cyan-500" style="width:{{ resumo.emprestado|porcento:resumo.total }}%"></span></div>
+                {% if atrasados %}<p class="text-xs font-medium text-orange-700">{{ atrasados|length }} atrasado{{ atrasados|length|pluralize }}</p>
+                {% else %}<p class="text-xs font-medium text-stone-700">{{ resumo.emprestado|porcento:resumo.total }}%</p>{% endif %}
+            </div>
+        </a>
+        <a href="{% url 'notebooks' %}?status=quebrado" class="card card-link p-5 {% if resumo.quebrado %}ring-red-200{% endif %}">
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-stone-600">Quebrados</p>
+                <span class="tile-sm relative bg-red-100 text-red-600">
+                    {% icon 'triangle-alert' 'h-5 w-5' %}
+                    {% if resumo.quebrado %}<span class="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 animate-ping rounded-full bg-red-400"></span>{% endif %}
+                </span>
+            </div>
+            <p class="mt-4 text-3xl font-semibold tracking-tight tabular-nums">{{ resumo.quebrado }}</p>
+            <p class="mt-1 text-xs text-stone-600">fora de circulação</p>
+        </a>
+    </div>
+</section>
+
+{# ================================================================ colunas #}
+<section class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+
+    <div class="space-y-4 lg:col-span-8">
+
+        {# ------------------------------------------------ agenda da semana #}
+        <article class="card">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="titulo-card">Hoje na agenda</h2>
+                    <p class="subtitulo">{{ semana.0.data|date:"D j"|capfirst }} — {{ semana.6.data|date:"D j"|capfirst }}</p>
+                </div>
+                <a href="{% url 'agenda' %}" class="btn btn-sm btn-primario">Abrir agenda {% icon 'arrow-right' 'h-3 w-3' %}</a>
+            </div>
+
+            <div class="mt-5 grid grid-cols-7 gap-2 text-center text-xs font-medium text-stone-700">
+                {% for d in semana %}
+                <a href="{% url 'agenda' %}?ano={{ d.data.year }}&mes={{ d.data.month }}&dia={{ d.data|date:'Y-m-d' }}"
+                   class="relative rounded-xl px-1 py-2 sm:px-3 {% if d.hoje %}bg-stone-900 text-stone-100{% else %}bg-stone-50 ring-1 ring-stone-200 hover:bg-white {% if d.fim_de_semana %}text-stone-500{% endif %}{% endif %}">
+                    <p>{{ d.data|date:"D"|capfirst }}</p>
+                    <p class="mt-0.5 {% if d.hoje %}text-sm font-semibold tracking-tight{% else %}font-medium{% endif %}">{{ d.data.day }}</p>
+                    {% if d.tem_reserva and not d.hoje %}<span class="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-orange-500"></span>{% endif %}
+                </a>
+                {% endfor %}
+            </div>
+
+            <div class="mt-5 space-y-3">
+                {% for ag in agenda_hoje %}{% estilo_tipo ag.tipo as t %}
+                <div class="linha {% if ag.retirados %}bg-emerald-50 ring-emerald-200{% endif %}">
+                    {% if ag.retirados %}<span class="tile bg-emerald-500 text-white">{% icon 'check' 'h-5 w-5' %}</span>
+                    {% else %}<span class="tile {{ t.tile }}">{% icon t.icone 'h-5 w-5' %}</span>{% endif %}
+                    <a href="{% url 'agenda_detalhe' ag.pk %}" class="min-w-0 flex-1">
+                        <p class="truncate font-medium hover:underline">{{ ag.titulo }}</p>
+                        <p class="text-sm text-stone-600">{{ ag.hora_inicio|time:"H:i" }} – {{ ag.hora_fim|time:"H:i" }} • {{ ag.solicitante }}</p>
+                    </a>
+                    <span class="hidden items-center gap-1 text-sm font-medium text-stone-700 sm:inline-flex">{% icon 'laptop' %}{{ ag.quantidade }}</span>
+                    {% if ag.retirados %}<span class="pill bg-emerald-100 text-emerald-700">Retirado</span>
+                    {% elif ag.passado %}<span class="pill bg-stone-200 text-stone-600">Encerrado</span>
+                    {% else %}<a href="{% url 'emprestimo_novo' %}?agendamento={{ ag.pk }}" class="btn btn-sm btn-primario">Retirada {% icon 'arrow-right' 'h-3 w-3' %}</a>{% endif %}
+                </div>
+                {% empty %}
+                <div class="vazio">{% icon 'calendar-x' 'mx-auto h-6 w-6 text-stone-500' %}<p class="mt-2">Nenhuma reserva para hoje.</p></div>
+                {% endfor %}
+            </div>
+        </article>
+
+        {# ------------------------------------------------ empréstimos ativos #}
+        <article id="emprestimos" class="card">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="titulo-card">Empréstimos ativos</h2>
+                    <p class="subtitulo">{{ total_ativos }} notebook{{ total_ativos|pluralize }} fora do laboratório</p>
+                </div>
+                <a href="{% url 'emprestimos' %}" class="btn btn-sm btn-contorno">Ver todos {% icon 'arrow-right' 'h-3 w-3' %}</a>
+            </div>
+
+            <div class="mt-5 divide-y divide-stone-100">
+                {% for e in emprestimos_ativos %}
+                <div class="flex items-center gap-4 py-3 {% if e.atrasado %}-mx-3 rounded-2xl bg-orange-50 px-3 ring-1 ring-orange-200{% endif %}">
+                    {% if e.atrasado %}<span class="tile-sm bg-orange-100 text-orange-600">{% icon 'clock-alert' 'h-5 w-5' %}</span>
+                    {% elif e.agendamento %}<span class="tile-sm bg-emerald-100 text-emerald-600">{% icon 'calendar-check' 'h-5 w-5' %}</span>
+                    {% else %}<span class="tile-sm bg-blue-100 text-blue-600">{% icon 'laptop' 'h-5 w-5' %}</span>{% endif %}
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-medium"><a href="{% url 'notebook_detalhe' e.notebook.pk %}" class="hover:underline">{{ e.notebook }}</a> <span class="font-normal text-stone-600">com</span> {{ e.pessoa }}</p>
+                        <p class="truncate text-xs text-stone-600">saiu {{ e.retirado_em|naturaltime }}{% if e.agendamento %} · {{ e.agendamento.titulo }}{% elif e.finalidade %} · {{ e.finalidade }}{% endif %}</p>
+                    </div>
+                    {% if e.atrasado %}<span class="pill hidden bg-orange-100 text-orange-700 sm:inline-flex">Venceu {{ e.devolucao_prevista|date:"d/m H:i" }}</span>
+                    {% elif e.devolucao_prevista %}<span class="hidden text-xs text-stone-600 sm:inline">até {{ e.devolucao_prevista|date:"d/m H:i" }}</span>
+                    {% else %}<span class="hidden text-xs text-stone-500 sm:inline">sem prazo</span>{% endif %}
+                    <form method="post" action="{% url 'emprestimo_devolver' e.pk %}">
+                        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button class="btn btn-sm btn-contorno">{% icon 'undo-2' 'h-3.5 w-3.5' %}Devolver</button>
+                    </form>
+                </div>
+                {% empty %}
+                <div class="vazio">{% icon 'check' 'mx-auto h-6 w-6 text-emerald-600' %}<p class="mt-2">Todos os notebooks estão no laboratório.</p></div>
+                {% endfor %}
+            </div>
+        </article>
+
+        {# ------------------------------------------------ gráfico #}
+        <article class="card-ink">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h2 class="titulo-card-sm">Saídas por dia</h2>
+                    <p class="text-sm text-stone-200">Notebooks retirados nas últimas 2 semanas</p>
+                </div>
+                <p class="text-2xl font-semibold tracking-tight">{{ uso.saidas_14_dias }}<span class="ml-1 text-base font-medium text-stone-300">saídas</span></p>
+            </div>
+            <div class="mt-4 h-48 rounded-2xl bg-stone-800/60 p-3">
+                <div class="relative h-full w-full">
+                    <canvas data-grafico="linha-ink" data-fonte="dados-painel" data-rotulos="rotulos" data-serie="valores" data-unidade="saídas"
+                            role="img" aria-label="Saídas de notebooks por dia nas últimas duas semanas"></canvas>
+                </div>
+            </div>
+            {{ uso.grafico|json_script:"dados-painel" }}
+        </article>
+    </div>
+
+    <div class="space-y-4 lg:col-span-4">
+
+        {# ------------------------------------------------ taxa de uso #}
+        <article class="card">
+            <div class="flex items-center justify-between">
+                <h2 class="titulo-card-sm">Taxa de uso</h2>
+                {% if resumo.uso_pct >= 85 %}<span class="pill bg-red-100 text-red-700">Lotado</span>
+                {% elif resumo.uso_pct >= 50 %}<span class="pill bg-orange-100 text-orange-700">Movimentado</span>
+                {% else %}<span class="pill bg-emerald-100 text-emerald-700">Tranquilo</span>{% endif %}
+            </div>
+            <div class="mt-4 flex items-center gap-5">
+                <div class="relative h-24 w-24 shrink-0">
+                    <div class="absolute inset-0 rounded-full" style="background: conic-gradient(#fbbf24 0 {{ resumo.uso_pct }}%, #e7e5e4 {{ resumo.uso_pct }}% 100%)"></div>
+                    <div class="absolute inset-2 rounded-full bg-white"></div>
+                    <div class="absolute inset-0 flex items-center justify-center text-center">
+                        <div><p class="text-xl font-semibold tracking-tight">{{ resumo.uso_pct }}%</p><p class="text-xs text-stone-600">em uso</p></div>
+                    </div>
+                </div>
+                <p class="text-sm text-stone-600">dos notebooks em funcionamento estão emprestados agora.</p>
+            </div>
+            <div class="mt-5 grid grid-cols-3 gap-3 text-sm">
+                <div class="bloco" title="% da frota que saiu pelo menos uma vez ontem"><p class="text-stone-600">Ontem</p><p class="font-medium">{{ uso.ontem }}%</p></div>
+                <div class="bloco" title="Média dos últimos dias úteis"><p class="text-stone-600">Semana</p><p class="font-medium">{{ uso.semana }}%</p></div>
+                <div class="bloco" title="Maior ocupação diária nos últimos 30 dias"><p class="text-stone-600">Pico</p><p class="font-medium">{{ uso.pico }}%</p></div>
+            </div>
+            <a href="{% url 'relatorio' %}" class="mt-4 flex items-center justify-center gap-1.5 text-xs font-medium text-stone-600 hover:text-stone-900">Ver relatório completo {% icon 'arrow-right' 'h-3 w-3' %}</a>
+        </article>
+
+        {# ------------------------------------------------ quebrados #}
+        {% if quebrados %}
+        <article class="card">
+            <div class="flex items-center justify-between">
+                <h2 class="titulo-card-sm">Quebrados</h2>
+                <a href="{% url 'notebooks' %}?status=quebrado" class="text-xs font-medium text-stone-600 hover:text-stone-900">Ver todos</a>
+            </div>
+            <div class="mt-4 space-y-3">
+                {% for nb in quebrados|slice:":5" %}
+                <a href="{% url 'notebook_detalhe' nb.pk %}" class="flex items-center gap-3 rounded-2xl bg-red-50 p-3 ring-1 ring-red-200 hover:bg-red-100/60">
+                    <span class="tile-sm bg-red-100 text-red-600">{% icon 'monitor-x' 'h-5 w-5' %}</span>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-medium">{{ nb.numero }}</p>
+                        <p class="truncate text-xs text-stone-600">{{ nb.baixa_ativa.motivo|default:"Sem descrição" }}</p>
+                    </div>
+                    <span class="text-xs font-medium text-red-600">{{ nb.baixa_ativa.registrado_em|date:"d/m" }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </article>
+        {% endif %}
+
+        {# ------------------------------------------------ próximos dias #}
+        <article class="card">
+            <div class="flex items-center justify-between">
+                <h2 class="titulo-card-sm">Próximos 7 dias</h2>
+                <a href="{% url 'agenda_novo' %}" class="btn-icone" title="Novo agendamento">{% icon 'plus' %}</a>
+            </div>
+            <div class="mt-4 space-y-3">
+                {% for ag in proximos %}{% estilo_tipo ag.tipo as t %}
+                <a href="{% url 'agenda_detalhe' ag.pk %}" class="flex items-center gap-3 rounded-2xl p-2 -mx-2 hover:bg-stone-50">
+                    <span class="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg {{ t.tile }} leading-none">
+                        <span class="text-sm font-semibold">{{ ag.data|date:"d" }}</span><span class="text-[10px] uppercase">{{ ag.data|date:"b" }}</span>
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-medium">{{ ag.titulo }}</p>
+                        <p class="text-xs text-stone-600">{{ ag.data|date:"D"|capfirst }} · {{ ag.hora_inicio|time:"H:i" }}–{{ ag.hora_fim|time:"H:i" }}</p>
+                    </div>
+                    <span class="inline-flex items-center gap-1 text-sm font-medium text-stone-700">{% icon 'laptop' 'h-3.5 w-3.5' %}{{ ag.quantidade }}</span>
+                </a>
+                {% empty %}
+                <p class="text-sm text-stone-600">Nada agendado para a próxima semana.</p>
+                {% endfor %}
+            </div>
+        </article>
+
+        {# ------------------------------------------------ atividade #}
+        <article class="card">
+            <h2 class="titulo-card-sm">Atividade recente</h2>
+            <div class="mt-4 space-y-4">
+                {% for ev in atividade %}
+                <div class="flex items-center gap-3">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ ev.cor }}">{% icon ev.icone %}</span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-medium" title="{{ ev.texto }}">{{ ev.texto }}</p>
+                        <p class="text-xs text-stone-600">{% if ev.usuario %}por {{ ev.usuario }}{% else %}&nbsp;{% endif %}</p>
+                    </div>
+                    <span class="whitespace-nowrap text-xs text-stone-500">{{ ev.quando|naturaltime }}</span>
+                </div>
+                {% empty %}
+                <p class="text-sm text-stone-600">Nenhuma movimentação ainda.</p>
+                {% endfor %}
+            </div>
+        </article>
+    </div>
+</section>
+{% endblock %}

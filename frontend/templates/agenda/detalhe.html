@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% load notelab humanize %}
+{% block title %}{{ ag.titulo }}{% endblock %}
+{% block eyebrow %}Agendamento · {{ ag.get_tipo_display }}{% endblock %}
+{% block page_title %}{{ ag.titulo }}{% endblock %}
+
+{% block content %}
+{% estilo_tipo ag.tipo as t %}
+{# ================================================================ cabeçalho #}
+<article class="card mb-4">
+    <div class="flex flex-wrap items-center gap-4">
+        <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl {{ t.tile }}">{% icon t.icone 'h-7 w-7' %}</span>
+        <div class="min-w-0 flex-1">
+            <h2 class="text-xl font-semibold tracking-tight first-letter:uppercase">{{ ag.data|date:"l, j \d\e F" }}</h2>
+            <p class="text-sm text-stone-600">{{ ag.hora_inicio|time:"H:i" }} às {{ ag.hora_fim|time:"H:i" }} · {{ ag.solicitante }}{% if ag.contato %} · {{ ag.contato }}{% endif %}</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+                {% if ag.cancelado %}<span class="pill bg-stone-200 text-stone-600">Cancelado</span>
+                {% elif ag.em_andamento %}<span class="pill bg-orange-100 text-orange-700"><span class="h-1.5 w-1.5 animate-pulse rounded-full bg-orange-500"></span>Acontecendo agora</span>
+                {% elif ag.passado %}<span class="pill bg-stone-200 text-stone-600">Encerrado</span>
+                {% else %}<span class="pill bg-emerald-100 text-emerald-700">Confirmado</span>{% endif %}
+                <span class="pill {{ t.chip }}">{{ ag.get_tipo_display }}</span>
+            </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            {% if not ag.cancelado and not ag.passado and faltam %}
+                <a href="{% url 'emprestimo_novo' %}?agendamento={{ ag.pk }}" class="btn btn-primario">{% icon 'zap' %}Registrar retirada</a>
+            {% endif %}
+            {% if em_uso %}
+                <form method="post" action="{% url 'agenda_devolver' ag.pk %}" data-confirmar="Registrar a devolução dos {{ em_uso|length }} notebook(s) deste agendamento?">
+                    {% csrf_token %}<button class="btn btn-contorno">{% icon 'undo-2' %}Devolver todos ({{ em_uso|length }})</button>
+                </form>
+            {% endif %}
+            {% if not ag.passado %}<a href="{% url 'agenda_editar' ag.pk %}" class="btn-icone" title="Editar">{% icon 'pencil' %}</a>{% endif %}
+            {% if ag.cancelado %}
+                {% if not ag.passado %}
+                <form method="post" action="{% url 'agenda_reativar' ag.pk %}">{% csrf_token %}<button class="btn btn-sm btn-contorno">Reativar</button></form>
+                {% endif %}
+            {% elif not ag.passado %}
+                <form method="post" action="{% url 'agenda_cancelar' ag.pk %}" data-confirmar="Cancelar o agendamento &quot;{{ ag.titulo }}&quot;? Os notebooks reservados ficam livres para outras pessoas.">
+                    {% csrf_token %}<button class="btn-icone btn-icone-perigo" title="Cancelar agendamento">{% icon 'x' %}</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</article>
+
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    {# ================================================================ notebooks retirados #}
+    <article class="card lg:col-span-8">
+        <div class="flex items-center justify-between gap-3">
+            <h2 class="titulo-card">Notebooks retirados</h2>
+            <span class="pill bg-blue-100 text-blue-700">{{ em_uso|length }} de {{ ag.quantidade }} em uso</span>
+        </div>
+        <div class="mt-4 flex items-center gap-2">
+            <div class="barra"><span class="bg-gradient-to-r from-amber-400 to-orange-500" style="width:{{ em_uso|length|porcento:ag.quantidade }}%"></span></div>
+            <p class="text-xs font-medium text-stone-700">{{ em_uso|length|porcento:ag.quantidade }}%</p>
+        </div>
+        {% if emprestimos %}
+        <div class="mt-5 overflow-x-auto">
+            <table class="tabela">
+                <thead><tr><th>Notebook</th><th>Com</th><th>Saída</th><th>Situação</th><th></th></tr></thead>
+                <tbody>
+                {% for e in emprestimos %}
+                <tr class="{% if e.atrasado %}atrasado{% endif %}">
+                    <td class="font-medium"><a href="{% url 'notebook_detalhe' e.notebook.pk %}" class="hover:underline">{{ e.notebook }}</a></td>
+                    <td>{{ e.pessoa }}</td>
+                    <td class="whitespace-nowrap">{{ e.retirado_em|date:"d/m H:i" }}</td>
+                    <td>{% if e.ativo %}<span class="pill {% if e.atrasado %}bg-orange-100 text-orange-700{% else %}bg-blue-100 text-blue-700{% endif %}">em uso</span>
+                        {% else %}<span class="pill bg-emerald-100 text-emerald-700">devolvido {{ e.devolvido_em|date:"H:i" }}</span>{% endif %}</td>
+                    <td class="text-right">{% if e.ativo %}
+                        <form method="post" action="{% url 'emprestimo_devolver' e.pk %}">
+                            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button class="btn-icone" title="Devolver">{% icon 'undo-2' %}</button>
+                        </form>{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="vazio mt-5">
+            {% icon 'laptop' 'mx-auto h-6 w-6 text-stone-500' %}
+            <p class="mt-2">Nenhum notebook retirado ainda.</p>
+            {% if not ag.cancelado and not ag.passado %}
+            <p class="mt-1 text-xs text-stone-500">Na hora do agendamento, use "Registrar retirada": os {{ ag.quantidade }} notebooks já vêm pré-selecionados ({{ disponiveis_agora }} disponíveis agora).</p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </article>
+
+    {# ================================================================ detalhes #}
+    <article class="card lg:col-span-4">
+        <h2 class="titulo-card-sm">Detalhes</h2>
+        <dl class="mt-4 grid grid-cols-[auto,1fr] gap-x-4 gap-y-3 text-sm">
+            <dt class="text-stone-600">Quantidade</dt><dd class="flex items-center gap-1 font-medium">{% icon 'laptop' 'h-3.5 w-3.5' %}{{ ag.quantidade }}</dd>
+            <dt class="text-stone-600">Solicitante</dt><dd>{{ ag.solicitante }}</dd>
+            <dt class="text-stone-600">Contato</dt><dd>{{ ag.contato|default:"—" }}</dd>
+            <dt class="text-stone-600">Observações</dt><dd>{{ ag.observacoes|default:"—"|linebreaksbr }}</dd>
+            <dt class="text-stone-600">Criado</dt><dd>{{ ag.criado_em|naturaltime }}{% if ag.criado_por %} por {{ ag.criado_por }}{% endif %}</dd>
+        </dl>
+    </article>
+</div>
+{% endblock %}

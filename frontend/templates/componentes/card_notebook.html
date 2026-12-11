@@ -1,0 +1,19 @@
+{% load notelab %}{% comment %}
+    Card de um notebook na grade (notebooks/lista.html). Variáveis: nb
+{% endcomment %}{% with emp=nb.emprestimo_ativo baixa=nb.baixa_ativa %}{% estilo_notebook nb as e %}
+<article class="card card-link flex flex-col p-5 {{ e.anel }}" data-busca="{{ nb.numero|lower }} {{ nb.modelo|lower }} {{ emp.pessoa|default:''|lower }}">
+    <div class="flex items-start gap-3">
+        <span class="tile {{ e.tile }}">{% icon e.icone 'h-5 w-5' %}</span>
+        <div class="min-w-0 flex-1">
+            <a href="{% url 'notebook_detalhe' nb.pk %}" class="text-lg font-semibold tracking-tight hover:underline">{{ nb.numero }}</a>
+            <p class="truncate text-sm text-stone-600">{{ nb.modelo|default:"Modelo não informado" }}</p>
+        </div>
+        <span class="pill {{ e.pill }}">{{ e.rotulo }}</span>
+    </div>
+    <div class="bloco mt-4 space-y-2 text-sm text-stone-600">
+        <p class="flex items-center gap-2">{% if nb.quebrado %}{% icon 'triangle-alert' 'h-4 w-4 text-stone-500' %}{% elif emp %}{% icon 'user' 'h-4 w-4 text-stone-500' %}{% else %}{% icon 'check' 'h-4 w-4 text-stone-500' %}{% endif %}<span class="truncate">{% include 'componentes/info_notebook.html' with linha=1 %}</span></p>
+        <p class="flex items-center gap-2">{% if nb.quebrado or emp %}{% icon 'clock' 'h-4 w-4 text-stone-500' %}{% else %}{% icon 'notebook-pen' 'h-4 w-4 text-stone-500' %}{% endif %}<span class="truncate">{% include 'componentes/info_notebook.html' with linha=2 %}</span></p>
+    </div>
+    <div class="mt-4 flex items-center justify-between gap-2">{% include 'componentes/acoes_notebook.html' %}</div>
+</article>
+{% endwith %}

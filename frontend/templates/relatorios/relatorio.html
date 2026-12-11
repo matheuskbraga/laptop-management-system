@@ -1,0 +1,357 @@
+{% extends 'base.html' %}
+{% load notelab %}
+{% block title %}Relatório de uso{% endblock %}
+{% block eyebrow %}Relatório de uso · {{ periodo.rotulo }}{% endblock %}
+{% block page_title %}Uso dos equipamentos{% endblock %}
+{% block topbar_acoes %}
+    <button type="button" data-imprimir class="btn btn-contorno" title="Imprimir ou salvar em PDF para a apresentação">{% icon 'printer' %}<span class="hidden sm:inline">Imprimir / PDF</span></button>
+    <a href="{% url 'relatorio_exportar' 'resumo' %}?{{ consulta }}" class="btn btn-primario" title="Indicadores em planilha (Excel / Planilhas Google)">{% icon 'download' %}<span class="hidden sm:inline">Exportar CSV</span></a>
+{% endblock %}
+
+{% block content %}
+{# ================================================================ cabeçalho só na impressão #}
+<div class="so-impressao mb-6 border-b border-stone-300 pb-4">
+    <p class="text-xs font-medium uppercase tracking-[.12em] text-stone-600">NoteLab · Relatório de uso dos notebooks do laboratório</p>
+    <p class="mt-1 text-2xl font-semibold tracking-tight">{{ periodo.rotulo }}</p>
+    <p class="text-sm text-stone-600">Comparado com {{ anterior.rotulo }} · gerado em {{ gerado_em|date:"d/m/Y \à\s H:i" }}</p>
+</div>
+
+{# ================================================================ período #}
+<div class="nao-imprimir mb-6 flex flex-wrap items-center gap-3 rounded-3xl bg-white p-3 shadow-card ring-1 ring-stone-200">
+    <nav class="flex flex-wrap gap-2 text-xs font-medium text-stone-700">
+        {% for chave, rotulo in atalhos %}
+        <a href="?atalho={{ chave }}" class="rounded-xl px-3 py-2 {% if atalho == chave %}bg-stone-900 text-stone-100{% else %}bg-stone-50 ring-1 ring-stone-200 hover:bg-white{% endif %}">{{ rotulo }}</a>
+        {% endfor %}
+    </nav>
+    <form id="form-periodo" method="get" class="ml-auto flex flex-wrap items-center gap-2 text-sm">
+        {% icon 'calendar-range' 'h-4 w-4 text-stone-500' %}
+        <input type="date" name="inicio" value="{{ periodo.inicio|date:'Y-m-d' }}" max="{{ hoje|date:'Y-m-d' }}" aria-label="Data inicial"
+               class="rounded-xl bg-stone-50 px-3 py-2 ring-1 ring-stone-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-stone-900 {% if not atalho %}ring-2 ring-stone-900{% endif %}">
+        <span class="text-stone-500">até</span>
+        <input type="date" name="fim" value="{{ periodo.fim|date:'Y-m-d' }}" max="{{ hoje|date:'Y-m-d' }}" aria-label="Data final"
+               class="rounded-xl bg-stone-50 px-3 py-2 ring-1 ring-stone-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-stone-900 {% if not atalho %}ring-2 ring-stone-900{% endif %}">
+        <button class="btn btn-sm btn-contorno">Aplicar</button>
+    </form>
+</div>
+
+{# ================================================================ manchete + indicadores #}
+<section class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <article class="card-ink lg:col-span-5">
+        <div class="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-gradient-to-tr from-amber-400/30 via-orange-500/20 to-transparent blur-2xl"></div>
+        {% icon 'chart-column' 'pointer-events-none absolute -bottom-6 -right-4 h-44 w-44 text-stone-800' %}
+        <div class="relative flex h-full flex-col">
+            <p class="text-xs font-medium uppercase tracking-[.12em] text-stone-300">{{ periodo.rotulo }} · {{ periodo.dias }} dia{{ periodo.dias|pluralize }}</p>
+            <p class="mt-3 text-5xl font-semibold tracking-tight text-white tabular-nums">{{ ind.saidas }}</p>
+            <p class="text-sm text-stone-300">saídas de notebooks</p>
+            <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                {% include 'relatorios/variacao.html' with valor=ind.saidas_variacao escuro=True %}
+                <span class="text-stone-300">vs. {{ anterior.rotulo }} ({{ ind.saidas_antes }})</span>
+            </div>
+            <div class="mt-auto grid grid-cols-3 gap-3 pt-8">
+                <div class="rounded-2xl bg-stone-800/60 p-3 ring-1 ring-stone-700/60">
+                    <p class="text-xl font-semibold tracking-tight tabular-nums">{{ ind.horas|floatformat:"0g" }}<span class="text-sm font-medium text-stone-300">h</span></p>
+                    <p class="text-xs text-stone-300">de uso {% include 'relatorios/variacao.html' with valor=ind.horas_variacao escuro=True compacto=True %}</p>
+                </div>
+                <div class="rounded-2xl bg-stone-800/60 p-3 ring-1 ring-stone-700/60">
+                    <p class="text-xl font-semibold tracking-tight tabular-nums">{{ ind.pessoas }}</p>
+                    <p class="text-xs text-stone-300">pessoa{{ ind.pessoas|pluralize }} atendida{{ ind.pessoas|pluralize }}</p>
+                </div>
+                <div class="rounded-2xl bg-stone-800/60 p-3 ring-1 ring-stone-700/60">
+                    <p class="text-xl font-semibold tracking-tight tabular-nums">{{ ind.duracao_media|floatformat:"-1" }}<span class="text-sm font-medium text-stone-300">h</span></p>
+                    <p class="text-xs text-stone-300">por empréstimo</p>
+                </div>
+            </div>
+        </div>
+    </article>
+
+    <div class="grid grid-cols-2 gap-4 lg:col-span-7">
+        <article class="card p-5" title="Média, nos dias úteis, da % da frota em funcionamento que saiu pelo menos uma vez no dia">
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-stone-600">Ocupação diária</p>
+                <span class="tile-sm bg-amber-100 text-amber-700">{% icon 'activity' 'h-5 w-5' %}</span>
+            </div>
+            <p class="mt-4 text-3xl font-semibold tracking-tight tabular-nums">{{ ind.ocupacao_media }}%</p>
+            <div class="mt-3 flex items-center gap-2">
+                <div class="barra"><span class="bg-gradient-to-r from-amber-400 to-orange-500" style="width:{{ ind.ocupacao_media }}%"></span></div>
+                <p class="text-xs font-medium text-stone-700">pico {{ ind.pico_pct }}%</p>
+            </div>
+            <p class="mt-1 text-xs text-stone-600">média por dia útil{% if ind.dia_pico %} · pico em {{ ind.dia_pico|date:"d/m" }}{% endif %}</p>
+        </article>
+        <article class="card p-5" title="Notebooks usados ao menos uma vez / notebooks cadastrados">
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-stone-600">Cobertura da frota</p>
+                <span class="tile-sm bg-blue-100 text-blue-600">{% icon 'laptop' 'h-5 w-5' %}</span>
+            </div>
+            <p class="mt-4 text-3xl font-semibold tracking-tight tabular-nums">{{ ind.cobertura }}%</p>
+            <div class="mt-3 flex items-center gap-2">
+                <div class="barra"><span class="bg-gradient-to-r from-blue-400 to-cyan-500" style="width:{{ ind.cobertura }}%"></span></div>
+                <p class="text-xs font-medium text-stone-700">{{ ind.notebooks_usados }}/{{ ind.frota_total }}</p>
+            </div>
+            <p class="mt-1 text-xs text-stone-600">notebooks usados ao menos 1 vez</p>
+        </article>
+        <article class="card p-5" title="Devoluções do período feitas até a data prevista">
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-stone-600">Pontualidade</p>
+                <span class="tile-sm bg-emerald-100 text-emerald-600">{% icon 'timer' 'h-5 w-5' %}</span>
+            </div>
+            {% if ind.pontualidade is not None %}
+            <p class="mt-4 text-3xl font-semibold tracking-tight tabular-nums">{{ ind.pontualidade }}%</p>
+            <div class="mt-3 flex items-center gap-2">
+                <div class="barra"><span class="bg-gradient-to-r from-emerald-400 to-green-500" style="width:{{ ind.pontualidade }}%"></span></div>
+                <p class="text-xs font-medium text-stone-700">{{ ind.devolucoes_com_prazo }} com prazo</p>
+            </div>
+            {% else %}
+            <p class="mt-4 text-3xl font-semibold tracking-tight text-stone-400">—</p>
+            <p class="mt-3 text-xs text-stone-600">nenhuma devolução com prazo no período</p>
+            {% endif %}
+            <p class="mt-1 text-xs {% if ind.atrasados_agora %}font-medium text-orange-700{% else %}text-stone-600{% endif %}">{{ ind.atrasados_agora }} atrasado{{ ind.atrasados_agora|pluralize }} agora</p>
+        </article>
+        <article class="card p-5 {% if ind.quebrados_agora %}ring-red-200{% endif %}" title="Notebooks em funcionamento / cadastrados (hoje)">
+            <div class="flex items-center justify-between">
+                <p class="text-sm font-medium text-stone-600">Disponibilidade</p>
+                <span class="tile-sm bg-red-100 text-red-600">{% icon 'wrench' 'h-5 w-5' %}</span>
+            </div>
+            <p class="mt-4 text-3xl font-semibold tracking-tight tabular-nums">{{ ind.disponibilidade }}%</p>
+            <div class="mt-3 flex items-center gap-2">
+                <div class="barra"><span class="bg-gradient-to-r from-emerald-400 to-green-500" style="width:{{ ind.disponibilidade }}%"></span></div>
+                <p class="text-xs font-medium text-stone-700">{{ ind.frota }}/{{ ind.frota_total }}</p>
+            </div>
+            <p class="mt-1 text-xs text-stone-600">{{ ind.baixas }} quebra{{ ind.baixas|pluralize }} · {{ ind.reparos }} reparo{{ ind.reparos|pluralize }} no período</p>
+        </article>
+    </div>
+</section>
+
+{# ================================================================ destaques #}
+<article class="card mt-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h2 class="titulo-card">Destaques para a reunião</h2>
+            <p class="subtitulo">Frases prontas a partir dos números do período</p>
+        </div>
+        <button type="button" data-copiar="#lista-destaques" class="nao-imprimir btn btn-sm btn-contorno">{% icon 'clipboard-list' 'h-3.5 w-3.5' %}<span data-copiar-texto>Copiar texto</span></button>
+    </div>
+    <ul id="lista-destaques" class="mt-5 grid gap-3 md:grid-cols-2">
+        {% for icone, texto in destaques %}
+        <li class="linha items-start p-4">
+            <span class="tile-sm bg-amber-100 text-amber-700">{% icon icone 'h-5 w-5' %}</span>
+            <p class="text-sm leading-relaxed text-stone-800">{{ texto }}</p>
+        </li>
+        {% endfor %}
+    </ul>
+</article>
+
+{# ================================================================ evolução + agenda #}
+<section class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <article class="card-ink lg:col-span-8">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h2 class="titulo-card-sm">Notebooks em uso por {{ evolucao.agrupamento }}</h2>
+                <p class="text-sm text-stone-200">Quantos notebooks diferentes saíram {% if evolucao.agrupamento == 'dia' %}em cada dia{% else %}em cada semana (a partir da data){% endif %}</p>
+            </div>
+            <p class="text-2xl font-semibold tracking-tight">{{ ind.pico }}<span class="ml-1 text-base font-medium text-stone-300">no pico</span></p>
+        </div>
+        <div class="mt-4 h-60 rounded-2xl bg-stone-800/60 p-3">
+            <div class="relative h-full w-full">
+                <canvas data-grafico="linha-ink" data-fonte="dados-relatorio" data-rotulos="evolucao.rotulos" data-serie="evolucao.em_uso" data-unidade="notebooks em uso"
+                        role="img" aria-label="Notebooks em uso por {{ evolucao.agrupamento }} no período"></canvas>
+            </div>
+        </div>
+    </article>
+
+    <article class="card lg:col-span-4">
+        <div class="flex items-center justify-between">
+            <h2 class="titulo-card-sm">Agenda</h2>
+            <span class="tile-sm bg-stone-100 text-stone-700">{% icon 'calendar-check' 'h-5 w-5' %}</span>
+        </div>
+        <div class="mt-4 flex items-center gap-5">
+            {% with pct=ind.aproveitamento|default_if_none:0 %}
+            <div class="relative h-24 w-24 shrink-0">
+                <div class="absolute inset-0 rounded-full" style="background: conic-gradient(#fbbf24 0 {{ pct }}%, #e7e5e4 {{ pct }}% 100%)"></div>
+                <div class="absolute inset-2 rounded-full bg-white"></div>
+                <div class="absolute inset-0 flex items-center justify-center text-center">
+                    <div><p class="text-xl font-semibold tracking-tight">{% if ind.aproveitamento is None %}—{% else %}{{ pct }}%{% endif %}</p><p class="text-xs text-stone-600">retirados</p></div>
+                </div>
+            </div>
+            {% endwith %}
+            <p class="text-sm text-stone-600">dos notebooks reservados foram de fato retirados pelos agendamentos.</p>
+        </div>
+        <div class="mt-5 grid grid-cols-3 gap-3 text-sm">
+            <div class="bloco"><p class="text-stone-600">Reservas</p><p class="font-medium">{{ ind.agendamentos }}</p></div>
+            <div class="bloco"><p class="text-stone-600">Reservados</p><p class="font-medium">{{ ind.reservados }}</p></div>
+            <div class="bloco"><p class="text-stone-600">Cancel.</p><p class="font-medium">{{ ind.cancelados }}</p></div>
+        </div>
+        {% if agendamentos_por_tipo %}
+        <div class="mt-4 space-y-2">
+            {% for item in agendamentos_por_tipo|slice:":4" %}
+            <div class="flex items-center gap-2 text-xs">
+                <span class="w-20 shrink-0 truncate text-stone-600">{{ item.nome }}</span>
+                <div class="barra h-1.5"><span class="bg-stone-700" style="width:{{ item.pct }}%"></span></div>
+                <span class="w-6 text-right font-medium tabular-nums">{{ item.total }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </article>
+</section>
+
+{# ================================================================ quando os notebooks são usados #}
+<section class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <article class="card">
+        <h2 class="titulo-card-sm">Saídas por dia da semana</h2>
+        <p class="subtitulo">O dia mais movimentado aparece em destaque</p>
+        <div class="relative mt-4 h-52">
+            <canvas data-grafico="barras" data-fonte="dados-relatorio" data-rotulos="semana.rotulos" data-serie="semana.valores" data-unidade="saídas"
+                    role="img" aria-label="Saídas por dia da semana"></canvas>
+        </div>
+    </article>
+    <article class="card">
+        <h2 class="titulo-card-sm">Saídas por horário</h2>
+        <p class="subtitulo">Hora em que os notebooks foram retirados</p>
+        <div class="relative mt-4 h-52">
+            <canvas data-grafico="barras" data-fonte="dados-relatorio" data-rotulos="hora.rotulos" data-serie="hora.valores" data-unidade="saídas"
+                    role="img" aria-label="Saídas por hora do dia"></canvas>
+        </div>
+    </article>
+</section>
+{{ graficos|json_script:"dados-relatorio" }}
+
+{# ================================================================ para que e por quem #}
+<section class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+    {% include 'relatorios/ranking.html' with titulo='Para que foram usados' subtitulo='Saídas pelo tipo do agendamento' itens=por_tipo icone='graduation-cap' %}
+    {% include 'relatorios/ranking.html' with titulo='Finalidades' subtitulo='Como foi preenchido na saída' itens=finalidades icone='notebook-pen' %}
+    {% include 'relatorios/ranking.html' with titulo='Quem mais usou' subtitulo='Pessoas com mais saídas' itens=pessoas icone='users' %}
+</section>
+
+{# ================================================================ por notebook #}
+<section class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <article class="card lg:col-span-8">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h2 class="titulo-card">Notebooks mais usados</h2>
+                <p class="subtitulo">Por horas fora do laboratório no período</p>
+            </div>
+            <a href="{% url 'relatorio_exportar' 'notebooks' %}?{{ consulta }}" class="nao-imprimir btn btn-sm btn-contorno">{% icon 'file-spreadsheet' 'h-3.5 w-3.5' %}Todos (CSV)</a>
+        </div>
+        {% if mais_usados %}
+        {% with maior=mais_usados.0.horas %}
+        <div class="mt-5 overflow-x-auto">
+            <table class="tabela">
+                <thead><tr><th>Notebook</th><th class="w-full">Horas de uso</th><th class="text-right">Saídas</th></tr></thead>
+                <tbody>
+                {% for linha in mais_usados %}
+                <tr>
+                    <td class="whitespace-nowrap"><a href="{% url 'notebook_detalhe' linha.notebook.pk %}" class="font-medium hover:underline">{{ linha.notebook.numero }}</a><p class="text-xs text-stone-500">{{ linha.notebook.modelo|default:"—" }}</p></td>
+                    <td>
+                        <div class="flex items-center gap-3">
+                            <div class="barra"><span class="{% if forloop.first %}bg-amber-500{% else %}bg-stone-700{% endif %}" style="width:{{ linha.horas|porcento:maior }}%"></span></div>
+                            <span class="w-16 text-right text-sm font-medium tabular-nums">{{ linha.horas|floatformat:"-1" }} h</span>
+                        </div>
+                    </td>
+                    <td class="text-right tabular-nums">{{ linha.saidas }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endwith %}
+        {% else %}
+        <div class="vazio mt-5">{% icon 'laptop' 'mx-auto h-6 w-6 text-stone-500' %}<p class="mt-2">Nenhum notebook foi usado neste período.</p></div>
+        {% endif %}
+    </article>
+
+    <article class="card lg:col-span-4">
+        <div class="flex items-center justify-between">
+            <h2 class="titulo-card-sm">Sem uso no período</h2>
+            <span class="pill {% if ociosos %}bg-orange-100 text-orange-700{% else %}bg-emerald-100 text-emerald-700{% endif %}">{{ ociosos|length }}</span>
+        </div>
+        <p class="subtitulo">Notebooks em funcionamento que não saíram nenhuma vez</p>
+        {% if ociosos %}
+        <div class="mt-4 flex flex-wrap gap-2">
+            {% for nb in ociosos|slice:":40" %}
+            <a href="{% url 'notebook_detalhe' nb.pk %}" class="rounded-lg bg-stone-50 px-2 py-1 text-xs font-medium text-stone-700 ring-1 ring-stone-200 hover:bg-white">{{ nb.numero }}</a>
+            {% endfor %}
+            {% if ociosos|length > 40 %}<span class="px-2 py-1 text-xs text-stone-500">+{{ ociosos|length|add:"-40" }}</span>{% endif %}
+        </div>
+        <p class="mt-4 text-xs text-stone-600">Dica: são candidatos a rodízio, remanejamento para outra sala ou revisão.</p>
+        {% else %}
+        <div class="mt-4 flex items-center gap-3 rounded-2xl bg-emerald-50 p-3 ring-1 ring-emerald-200">
+            <span class="tile-sm bg-emerald-100 text-emerald-600">{% icon 'check' 'h-5 w-5' %}</span>
+            <p class="text-sm">Todos os notebooks em funcionamento foram usados.</p>
+        </div>
+        {% endif %}
+    </article>
+</section>
+
+{# ================================================================ manutenção #}
+<article class="card mt-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h2 class="titulo-card">Manutenção</h2>
+            <p class="subtitulo">Quebras registradas e reparos concluídos no período</p>
+        </div>
+    </div>
+    <div class="mt-5 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
+        <div class="rounded-2xl bg-red-50 p-3 ring-1 ring-red-200"><p class="text-xs font-medium text-red-600">Quebras</p><p class="text-lg font-semibold">{{ ind.baixas }}</p></div>
+        <div class="rounded-2xl bg-emerald-50 p-3 ring-1 ring-emerald-200"><p class="text-xs font-medium text-emerald-600">Reparos</p><p class="text-lg font-semibold">{{ ind.reparos }}</p></div>
+        <div class="bloco"><p class="text-xs font-medium text-stone-600">Tempo médio de reparo</p><p class="text-lg font-semibold">{% if ind.reparos %}{{ ind.tempo_reparo_dias|floatformat:"-1" }} dia{{ ind.tempo_reparo_dias|pluralize }}{% else %}—{% endif %}</p></div>
+        <div class="bloco"><p class="text-xs font-medium text-stone-600">Quebrados hoje</p><p class="text-lg font-semibold">{{ ind.quebrados_agora }}</p></div>
+    </div>
+    {% if baixas %}
+    <div class="mt-5 overflow-x-auto">
+        <table class="tabela">
+            <thead><tr><th>Notebook</th><th>Data</th><th class="w-full">Motivo</th><th>Situação</th></tr></thead>
+            <tbody>
+            {% for b in baixas %}
+            <tr>
+                <td class="font-medium"><a href="{% url 'notebook_detalhe' b.notebook.pk %}" class="hover:underline">{{ b.notebook.numero }}</a></td>
+                <td class="whitespace-nowrap">{{ b.registrado_em|date:"d/m/Y" }}</td>
+                <td class="text-stone-600">{{ b.motivo|truncatechars:90 }}</td>
+                <td>{% if b.ativa %}<span class="pill bg-red-100 text-red-700">Em aberto</span>{% else %}<span class="pill bg-emerald-100 text-emerald-700">Reparado {{ b.resolvido_em|date:"d/m" }}</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</article>
+
+{# ================================================================ exportação e metodologia #}
+<section class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <article class="nao-imprimir card lg:col-span-5">
+        <h2 class="titulo-card-sm">Levar os dados para a apresentação</h2>
+        <p class="subtitulo">Arquivos CSV abrem direto no Excel e no Planilhas Google</p>
+        <div class="mt-4 space-y-3">
+            <a href="{% url 'relatorio_exportar' 'resumo' %}?{{ consulta }}" class="linha hover:bg-white">
+                <span class="tile-sm bg-amber-100 text-amber-700">{% icon 'file-chart-column' 'h-5 w-5' %}</span>
+                <span class="min-w-0 flex-1"><span class="block text-sm font-medium">Resumo e indicadores</span><span class="block text-xs text-stone-600">números do período, uso por tipo e destaques</span></span>
+                {% icon 'download' 'h-4 w-4 text-stone-500' %}
+            </a>
+            <a href="{% url 'relatorio_exportar' 'notebooks' %}?{{ consulta }}" class="linha hover:bg-white">
+                <span class="tile-sm bg-blue-100 text-blue-600">{% icon 'laptop' 'h-5 w-5' %}</span>
+                <span class="min-w-0 flex-1"><span class="block text-sm font-medium">Uso por notebook</span><span class="block text-xs text-stone-600">saídas, horas e quebras de cada equipamento</span></span>
+                {% icon 'download' 'h-4 w-4 text-stone-500' %}
+            </a>
+            <a href="{% url 'relatorio_exportar' 'emprestimos' %}?{{ consulta }}" class="linha hover:bg-white">
+                <span class="tile-sm bg-stone-200 text-stone-700">{% icon 'file-spreadsheet' 'h-5 w-5' %}</span>
+                <span class="min-w-0 flex-1"><span class="block text-sm font-medium">Todos os empréstimos</span><span class="block text-xs text-stone-600">um registro por saída, para análises próprias</span></span>
+                {% icon 'download' 'h-4 w-4 text-stone-500' %}
+            </a>
+            <button type="button" data-imprimir class="linha w-full text-left hover:bg-white">
+                <span class="tile-sm bg-stone-900 text-stone-100">{% icon 'printer' 'h-5 w-5' %}</span>
+                <span class="min-w-0 flex-1"><span class="block text-sm font-medium">Esta página em PDF</span><span class="block text-xs text-stone-600">imprimir → "Salvar como PDF"</span></span>
+            </button>
+        </div>
+    </article>
+
+    <article class="card lg:col-span-7">
+        <h2 class="titulo-card-sm">Como calculamos</h2>
+        <dl class="mt-4 space-y-3 text-sm">
+            <div><dt class="font-medium">Saída</dt><dd class="text-stone-600">Cada notebook entregue a alguém conta uma saída (um empréstimo de 5 notebooks = 5 saídas).</dd></div>
+            <div><dt class="font-medium">Horas de uso</dt><dd class="text-stone-600">Tempo em que cada notebook ficou fora do laboratório dentro do período. Empréstimos ainda abertos contam até agora.</dd></div>
+            <div><dt class="font-medium">Ocupação diária</dt><dd class="text-stone-600">% dos notebooks em funcionamento que saíram pelo menos uma vez no dia; a média usa só dias úteis.</dd></div>
+            <div><dt class="font-medium">Cobertura e disponibilidade</dt><dd class="text-stone-600">Usam a frota de hoje: {{ ind.frota_total }} cadastrados, {{ ind.frota }} em funcionamento.</dd></div>
+            <div><dt class="font-medium">Comparação</dt><dd class="text-stone-600">Com o período de mesmo tamanho imediatamente anterior ({{ anterior.rotulo }}).</dd></div>
+        </dl>
+    </article>
+</section>
+{% endblock %}

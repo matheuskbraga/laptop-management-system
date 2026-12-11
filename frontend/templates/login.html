@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% load notelab %}
+{% block title %}Entrar{% endblock %}
+{% block publico %}
+<main class="mx-auto grid min-h-screen max-w-6xl items-center gap-4 p-4 md:p-8 lg:grid-cols-2">
+
+    {# ------------------------------------------------------------ lado "ink" #}
+    <section class="card-ink hidden h-[640px] p-10 lg:flex lg:flex-col">
+        <div class="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-gradient-to-br from-amber-400/30 via-orange-500/15 to-transparent blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-32 -right-20 h-96 w-96 rounded-full bg-gradient-to-tr from-indigo-500/20 to-transparent blur-3xl"></div>
+
+        <div class="relative flex items-center gap-3">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-stone-900 shadow-md">{% icon 'laptop' 'h-5 w-5' %}</span>
+            <span><span class="block text-base font-semibold tracking-tight">NoteLab</span><span class="block text-xs text-stone-300">controle de notebooks</span></span>
+        </div>
+
+        <div class="relative mt-auto">
+            <p class="text-3xl font-semibold tracking-tight text-white">Cada notebook<br>no lugar certo.</p>
+            <p class="mt-3 max-w-sm text-sm text-stone-200">Empréstimos, reservas, manutenção e relatórios de uso do laboratório num só painel.</p>
+            <div class="mt-8 grid grid-cols-3 gap-3">
+                <div class="rounded-2xl bg-stone-800/60 p-4 ring-1 ring-stone-700/60">
+                    {% icon 'arrow-left-right' 'h-4 w-4 text-blue-400' %}
+                    <p class="mt-3 text-sm font-semibold">Empréstimos</p>
+                    <p class="text-xs text-stone-300">em lote, com prazo</p>
+                </div>
+                <div class="rounded-2xl bg-stone-800/60 p-4 ring-1 ring-stone-700/60">
+                    {% icon 'calendar-days' 'h-4 w-4 text-amber-400' %}
+                    <p class="mt-3 text-sm font-semibold">Agenda</p>
+                    <p class="text-xs text-stone-300">sem conflito de reservas</p>
+                </div>
+                <div class="rounded-2xl bg-stone-800/60 p-4 ring-1 ring-stone-700/60">
+                    {% icon 'chart-column' 'h-4 w-4 text-emerald-400' %}
+                    <p class="mt-3 text-sm font-semibold">Relatórios</p>
+                    <p class="text-xs text-stone-300">prontos para reuniões</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# ------------------------------------------------------------ formulário #}
+    <section class="mx-auto w-full max-w-md">
+        <div class="mb-8 flex items-center gap-3 lg:hidden">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-stone-900 text-stone-100 shadow-md">{% icon 'laptop' 'h-5 w-5' %}</span>
+            <span class="text-base font-semibold tracking-tight">NoteLab</span>
+        </div>
+
+        <div class="card p-8">
+            <p class="sobretitulo">Área do gerenciador</p>
+            <h1 class="mt-2 text-2xl font-semibold tracking-tight">Entrar</h1>
+            <p class="mt-1 text-sm text-stone-600">Use o usuário cadastrado pela administração.</p>
+
+            {% if form.errors %}
+            <div class="erro-geral mt-5">{% icon 'circle-alert' 'mt-0.5 h-4 w-4 shrink-0' %}<span>Usuário ou senha incorretos. Tente de novo.</span></div>
+            {% endif %}
+
+            <form method="post" class="mt-6 space-y-4">
+                {% csrf_token %}
+                <label class="block">
+                    <span class="rotulo">Usuário</span>
+                    <span class="relative mt-1.5 block">
+                        {% icon 'user' 'pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500' %}
+                        <input name="username" value="{{ form.username.value|default:'' }}" autocomplete="username" autofocus required placeholder="seu.usuario"
+                               class="w-full rounded-xl bg-stone-50 py-2.5 pl-9 pr-3 text-sm ring-1 ring-stone-200 placeholder:text-stone-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-stone-900">
+                    </span>
+                </label>
+                <label class="block">
+                    <span class="rotulo">Senha</span>
+                    <span class="relative mt-1.5 block">
+                        {% icon 'lock' 'pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500' %}
+                        <input id="senha" name="password" type="password" autocomplete="current-password" required placeholder="••••••••"
+                               class="w-full rounded-xl bg-stone-50 py-2.5 pl-9 pr-10 text-sm ring-1 ring-stone-200 placeholder:text-stone-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-stone-900">
+                        <button type="button" data-ver-senha="#senha" class="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 hover:text-stone-700" aria-label="Mostrar senha">{% icon 'eye' %}</button>
+                    </span>
+                </label>
+                <input type="hidden" name="next" value="{{ next }}">
+                <button class="btn btn-primario w-full py-2.5 font-semibold">Entrar {% icon 'arrow-right' %}</button>
+            </form>
+            <p class="mt-6 text-center text-xs text-stone-500">Esqueceu a senha? Fale com a administração do laboratório.</p>
+        </div>
+    </section>
+</main>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% load notelab %}
+{% block title %}{% if nb %}Editar {{ nb }}{% else %}Cadastrar notebook{% endif %}{% endblock %}
+{% block eyebrow %}Inventário{% endblock %}
+{% block page_title %}{% if nb %}Editar {{ nb }}{% else %}Cadastrar notebook{% endif %}{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-2xl">
+    {% if not nb %}
+    <nav class="mb-4 inline-flex gap-1 rounded-2xl bg-white p-1 text-sm font-medium shadow-card ring-1 ring-stone-200">
+        <a href="?modo=unico" class="inline-flex items-center gap-2 rounded-xl px-3.5 py-2 {% if modo != 'lote' %}bg-stone-900 text-stone-100{% else %}text-stone-700 hover:bg-stone-50{% endif %}">{% icon 'laptop' %}Um notebook</a>
+        <a href="?modo=lote" class="inline-flex items-center gap-2 rounded-xl px-3.5 py-2 {% if modo == 'lote' %}bg-stone-900 text-stone-100{% else %}text-stone-700 hover:bg-stone-50{% endif %}">{% icon 'layers' %}Vários de uma vez</a>
+    </nav>
+    {% endif %}
+
+    {% if modo == 'lote' %}
+    <form method="post" class="card space-y-4">
+        {% csrf_token %}
+        <input type="hidden" name="modo" value="lote">
+        <div class="flex items-start gap-3 rounded-2xl bg-stone-50 p-4 ring-1 ring-stone-200">
+            <span class="tile-sm bg-amber-100 text-amber-700">{% icon 'layers' 'h-5 w-5' %}</span>
+            <p class="text-sm text-stone-600">Gera uma sequência numerada, por exemplo <strong class="font-medium text-stone-900">NB-01</strong> até <strong class="font-medium text-stone-900">NB-30</strong>. Números que já existem são ignorados.</p>
+        </div>
+        {% for e in lote_form.non_field_errors %}<div class="erro-geral">{% icon 'circle-alert' 'mt-0.5 h-4 w-4 shrink-0' %}{{ e }}</div>{% endfor %}
+        <div class="grid gap-4 sm:grid-cols-2">
+            {% include 'componentes/campo.html' with f=lote_form.prefixo %}
+            {% include 'componentes/campo.html' with f=lote_form.modelo %}
+        </div>
+        <div class="grid gap-4 sm:grid-cols-3">
+            {% include 'componentes/campo.html' with f=lote_form.inicio %}
+            {% include 'componentes/campo.html' with f=lote_form.fim %}
+            {% include 'componentes/campo.html' with f=lote_form.digitos %}
+        </div>
+        <div class="flex flex-wrap justify-end gap-2 pt-2">
+            <a href="{% url 'notebooks' %}" class="btn btn-fantasma">Cancelar</a>
+            <button class="btn btn-primario">{% icon 'layers' %}Cadastrar lote</button>
+        </div>
+    </form>
+    {% else %}
+    <form method="post" class="card space-y-4">
+        {% csrf_token %}
+        <input type="hidden" name="modo" value="unico">
+        <div class="grid gap-4 sm:grid-cols-2">
+            {% include 'componentes/campo.html' with f=form.numero %}
+            {% include 'componentes/campo.html' with f=form.modelo %}
+        </div>
+        {% include 'componentes/campo.html' with f=form.observacoes %}
+        {# flex-row-reverse: o botão principal vem primeiro no HTML (é ele que o Enter aciona) e aparece à direita #}
+        <div class="flex flex-row-reverse flex-wrap justify-start gap-2 pt-2">
+            <button class="btn btn-primario">{% icon 'check' %}{% if nb %}Salvar{% else %}Cadastrar{% endif %}</button>
+            {% if not nb %}<button name="outro" value="1" class="btn btn-contorno">{% icon 'plus' %}Salvar e cadastrar outro</button>{% endif %}
+            <a href="{% if nb %}{% url 'notebook_detalhe' nb.pk %}{% else %}{% url 'notebooks' %}{% endif %}" class="btn btn-fantasma">Cancelar</a>
+        </div>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

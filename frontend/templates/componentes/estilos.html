@@ -1,0 +1,59 @@
+{% comment %}
+    Componentes reutilizáveis do design system, montados com @apply do Tailwind.
+    O Tailwind (vendor/tailwind-3.4.17.js) lê este <style type="text/tailwindcss">
+    e gera as classes abaixo. Assim os templates escrevem class="btn btn-primario"
+    em vez de repetir 10 classes utilitárias em cada botão.
+
+    Regra de cores (igual ao DS):
+        tile de ícone  -> fundo X-100 + ícone X-600
+        pill de status -> fundo X-100 + texto X-700
+        linha tingida  -> fundo X-50  + anel X-200
+    Verde = disponível/ok · azul = emprestado · laranja = atrasado/próximo
+    vermelho = quebrado · âmbar = destaque · stone = neutro
+{% endcomment %}
+<style type="text/tailwindcss">
+@layer components {
+    /* ---------------------------------------------------------- botões */
+    .btn          { @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+    .btn-sm       { @apply gap-1.5 px-3 py-1.5 text-xs; }
+    .btn-primario { @apply bg-stone-900 text-stone-100 hover:bg-stone-800; }
+    .btn-contorno { @apply bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-stone-50; }
+    .btn-fantasma { @apply text-stone-700 hover:bg-stone-50; }
+    .btn-perigo   { @apply bg-red-600 text-white hover:bg-red-700; }
+    .btn-aviso    { @apply bg-amber-100 text-amber-800 hover:bg-amber-200; }
+    .btn-claro    { @apply bg-white text-stone-900 hover:bg-stone-100; }
+    .btn-icone    { @apply inline-flex h-8 w-8 items-center justify-center rounded-lg text-stone-600 ring-1 ring-stone-200 transition-colors hover:bg-stone-50; }
+    .btn-icone-perigo { @apply hover:bg-red-50 hover:text-red-600 hover:ring-red-200; }
+
+    /* ---------------------------------------------------------- cards */
+    .card        { @apply rounded-3xl bg-white p-6 shadow-card ring-1 ring-stone-200; }
+    .card-ink    { @apply relative overflow-hidden rounded-3xl bg-stone-900 p-6 text-stone-100 shadow-media; }
+    .card-link   { @apply transition hover:-translate-y-0.5; }
+    .sobretitulo { @apply text-xs font-medium uppercase tracking-[.12em] text-stone-600; }
+    .titulo-card { @apply text-xl font-semibold tracking-tight; }
+    .titulo-card-sm { @apply text-lg font-semibold tracking-tight; }
+    .subtitulo   { @apply text-sm text-stone-600; }
+
+    /* ---------------------------------------------------------- pequenos blocos */
+    .pill     { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium; }
+    .tile     { @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-lg; }
+    .tile-sm  { @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg; }
+    .linha    { @apply flex items-center gap-4 rounded-2xl bg-stone-50 p-4 ring-1 ring-stone-200; }
+    .bloco    { @apply rounded-2xl bg-stone-50 p-3 ring-1 ring-stone-200; }
+    .vazio    { @apply rounded-2xl border border-dashed border-stone-300 p-6 text-center text-sm text-stone-600; }
+    .barra    { @apply h-2 flex-1 overflow-hidden rounded-full bg-stone-200; }
+    .barra > span { @apply block h-full rounded-full; }
+
+    /* ---------------------------------------------------------- formulários */
+    .rotulo      { @apply text-sm font-medium text-stone-700; }
+    .campo-input { @apply mt-1.5 w-full rounded-xl bg-stone-50 px-3 py-2.5 text-sm ring-1 ring-stone-200 placeholder:text-stone-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-stone-900; }
+    .tem-erro .campo-input { @apply bg-red-50 ring-red-300; }
+    .erro-geral  { @apply flex items-start gap-2 rounded-xl bg-red-50 px-3 py-2.5 text-sm text-red-700 ring-1 ring-red-200; }
+
+    /* ---------------------------------------------------------- tabelas */
+    .tabela    { @apply w-full text-sm; }
+    .tabela th { @apply whitespace-nowrap pb-2 pr-4 text-left text-xs font-medium uppercase tracking-wide text-stone-500; }
+    .tabela td { @apply border-t border-stone-100 py-3 pr-4 align-middle; }
+    .tabela tr.atrasado td { @apply bg-orange-50; }
+}
+</style>

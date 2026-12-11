@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% load notelab humanize %}
+{% block title %}{{ nb }}{% endblock %}
+{% block eyebrow %}Notebook{% endblock %}
+{% block page_title %}{{ nb }}{% endblock %}
+{% block topbar_acoes %}
+    <a href="{% url 'notebook_editar' nb.pk %}" class="btn btn-contorno">{% icon 'pencil' %}<span class="hidden sm:inline">Editar</span></a>
+{% endblock %}
+
+{% block content %}
+{% with emp=nb.emprestimo_ativo baixa=nb.baixa_ativa %}{% estilo_notebook nb as e %}
+
+{# ================================================================ cabeçalho do notebook #}
+<article class="card mb-4 {{ e.anel }}">
+    <div class="flex flex-wrap items-center gap-4">
+        <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl {{ e.tile }}">{% icon e.icone 'h-7 w-7' %}</span>
+        <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-2xl font-semibold tracking-tight">{{ nb.numero }}</h2>
+                <span class="pill {{ e.pill }}">{{ e.rotulo }}</span>
+            </div>
+            <p class="text-sm text-stone-600">{{ nb.modelo|default:"Modelo não informado" }}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            {% include 'componentes/acoes_notebook.html' %}
+            <form method="post" action="{% url 'notebook_remover' nb.pk %}"
+                  data-confirmar="Remover {{ nb.numero }} do inventário? Todo o histórico dele também será apagado. Essa ação não pode ser desfeita.">
+                {% csrf_token %}
+                <button class="btn-icone btn-icone-perigo" title="Remover do inventário">{% icon 'trash-2' %}</button>
+            </form>
+        </div>
+    </div>
+
+    {% if nb.quebrado and baixa %}
+    <div class="mt-5 flex items-start gap-3 rounded-2xl bg-red-50 p-4 ring-1 ring-red-200">
+        <span class="tile-sm bg-red-100 text-red-600">{% icon 'triangle-alert' 'h-5 w-5' %}</span>
+        <div class="text-sm">
+            <p class="font-medium text-red-900">Fora de circulação desde {{ baixa.registrado_em|date:"d/m/Y \à\s H:i" }}{% if baixa.registrado_por %} · baixa autorizada por {{ baixa.registrado_por }}{% endif %}</p>
+            <p class="mt-0.5 text-red-800/80">{{ baixa.motivo|linebreaksbr }}</p>
+        </div>
+    </div>
+    {% elif emp %}
+    <div class="mt-5 flex items-start gap-3 rounded-2xl p-4 ring-1 {% if emp.atrasado %}bg-orange-50 ring-orange-200{% else %}bg-blue-50 ring-blue-200{% endif %}">
+        <span class="tile-sm {% if emp.atrasado %}bg-orange-100 text-orange-600{% else %}bg-blue-100 text-blue-600{% endif %}">{% icon 'user' 'h-5 w-5' %}</span>
+        <div class="text-sm">
+            <p class="font-medium">Com {{ emp.pessoa }}{% if emp.contato %} · <span class="font-normal">{{ emp.contato }}</span>{% endif %}</p>
+            <p class="mt-0.5 text-stone-600">Saiu {{ emp.retirado_em|naturaltime }}{% if emp.devolucao_prevista %} · devolução prevista {{ emp.devolucao_prevista|date:"d/m H:i" }}{% endif %}{% if emp.finalidade %} · {{ emp.finalidade }}{% endif %}</p>
+        </div>
+    </div>
+    {% endif %}
+</article>
+
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    {# ================================================================ histórico #}
+    <article class="card lg:col-span-8">
+        <div class="flex items-center justify-between">
+            <h2 class="titulo-card">Histórico de empréstimos</h2>
+            <span class="pill bg-stone-200 text-stone-700">{{ total_emprestimos }} no total</span>
+        </div>
+        {% if emprestimos %}
+        <div class="mt-5 overflow-x-auto">
+            <table class="tabela">
+                <thead><tr><th>Pessoa</th><th>Saída</th><th>Devolução</th><th>Finalidade</th></tr></thead>
+                <tbody>
+                {% for e in emprestimos %}
+                <tr class="{% if e.atrasado %}atrasado{% endif %}">
+                    <td><p class="font-medium">{{ e.pessoa }}</p>{% if e.contato %}<p class="text-xs text-stone-500">{{ e.contato }}</p>{% endif %}</td>
+                    <td class="whitespace-nowrap">{{ e.retirado_em|date:"d/m/y H:i" }}{% if e.registrado_por %}<p class="text-xs text-stone-500">por {{ e.registrado_por }}</p>{% endif %}</td>
+                    <td class="whitespace-nowrap">{% if e.devolvido_em %}{{ e.devolvido_em|date:"d/m/y H:i" }}{% if e.recebido_por %}<p class="text-xs text-stone-500">recebido por {{ e.recebido_por }}</p>{% endif %}
+                        {% else %}<span class="pill {% if e.atrasado %}bg-orange-100 text-orange-700{% else %}bg-blue-100 text-blue-700{% endif %}">em uso</span>{% endif %}</td>
+                    <td class="text-stone-600">{% if e.agendamento %}<a href="{% url 'agenda_detalhe' e.agendamento.pk %}" class="hover:underline">{{ e.agendamento.titulo }}</a>{% else %}{{ e.finalidade|default:"—" }}{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="vazio mt-5">{% icon 'history' 'mx-auto h-6 w-6 text-stone-500' %}<p class="mt-2">Esse notebook ainda não foi emprestado.</p></div>
+        {% endif %}
+    </article>
+
+    <div class="space-y-4 lg:col-span-4">
+        {# ================================================================ dados #}
+        <article class="card">
+            <h2 class="titulo-card-sm">Dados</h2>
+            <dl class="mt-4 grid grid-cols-[auto,1fr] gap-x-4 gap-y-3 text-sm">
+                <dt class="text-stone-600">Número</dt><dd class="font-medium">{{ nb.numero }}</dd>
+                <dt class="text-stone-600">Modelo</dt><dd>{{ nb.modelo|default:"—" }}</dd>
+                <dt class="text-stone-600">Cadastro</dt><dd>{{ nb.criado_em|date:"d/m/Y" }}</dd>
+                <dt class="text-stone-600">Notas</dt><dd>{{ nb.observacoes|default:"—"|linebreaksbr }}</dd>
+            </dl>
+        </article>
+
+        {# ================================================================ ocorrências #}
+        <article class="card">
+            <h2 class="titulo-card-sm">Ocorrências</h2>
+            <div class="mt-4 space-y-4">
+                {% for b in baixas %}
+                <div class="flex items-start gap-3">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full {% if b.ativa %}bg-red-100 text-red-600{% else %}bg-emerald-100 text-emerald-600{% endif %}">{% if b.ativa %}{% icon 'triangle-alert' %}{% else %}{% icon 'check' %}{% endif %}</span>
+                    <div class="min-w-0 flex-1 text-sm">
+                        <p class="font-medium">{{ b.motivo|truncatechars:90 }}</p>
+                        <p class="text-xs text-stone-600">quebrou {{ b.registrado_em|date:"d/m/y" }}{% if b.registrado_por %} ({{ b.registrado_por }}){% endif %}{% if b.resolvido_em %} · reparado {{ b.resolvido_em|date:"d/m/y" }}{% endif %}</p>
+                        {% if b.solucao %}<p class="mt-0.5 text-xs text-emerald-700">{{ b.solucao }}</p>{% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-sm text-stone-600">Nenhum problema registrado.</p>
+                {% endfor %}
+            </div>
+        </article>
+    </div>
+</div>
+{% endwith %}
+{% endblock %}

@@ -1,0 +1,52 @@
+/* NoteLab: o pouco de CSS que não vem do Tailwind.
+
+   O visual inteiro está nas classes utilitárias do Tailwind nos templates
+   (design system "Moveflux": fundo stone-200, cards brancos com shadow-card,
+   cards "ink" stone-900 e destaque âmbar). Aqui ficam só:
+     1. a fonte Inter servida localmente;
+     2. detalhes que o Tailwind não cobre (<dialog>, ícones antes do Lucide carregar);
+     3. as regras de impressão usadas pelo relatório (Ctrl+P / "Salvar como PDF"). */
+
+/* ------------------------------------------------------------ 1. fonte */
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url('../vendor/fontes/inter-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+                   U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ------------------------------------------------------------ 2. detalhes */
+
+/* <i data-lucide> ocupa o espaço do ícone mesmo antes de virar <svg> (evita "pulo" no layout) */
+i[data-lucide] { display: inline-block; flex-shrink: 0; }
+
+/* Janelas <dialog>: fundo desfocado igual ao do design system */
+dialog::backdrop { background: rgb(28 25 23 / .4); backdrop-filter: blur(4px); }
+dialog[open] { animation: surgir .18s ease-out; }
+
+/* Avisos (mensagens do Django) entrando e saindo */
+.toast { animation: surgir .25s ease-out both; }
+.toast.saindo { opacity: 0; transform: translateY(8px); transition: all .3s ease; }
+
+@keyframes surgir { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ------------------------------------------------------------ 3. impressão (relatório em PDF) */
+@media print {
+    @page { size: A4; margin: 12mm; }
+    html, body { background: #fff !important; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 11px; }
+    #sidebar, #sidebar-fundo, [data-menu], #relogio, .toasts, .nao-imprimir { display: none !important; }
+    main { padding-left: 0 !important; }
+    main > div { max-width: none !important; padding: 0 !important; }
+    article, .quebra-evitar { break-inside: avoid; }
+    .shadow-card, .shadow-media { box-shadow: none !important; }
+    .so-impressao { display: block !important; }
+}
+.so-impressao { display: none; }

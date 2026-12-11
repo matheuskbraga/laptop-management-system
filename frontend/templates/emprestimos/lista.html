@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% load notelab humanize %}
+{% block title %}Empréstimos{% endblock %}
+{% block eyebrow %}Movimentação{% endblock %}
+{% block page_title %}Empréstimos{% endblock %}
+{% block topbar_acoes %}
+    <a href="{% url 'emprestimo_novo' %}" class="btn btn-primario">{% icon 'zap' %}<span class="hidden sm:inline">Novo empréstimo</span></a>
+{% endblock %}
+
+{% block content %}
+{# ================================================================ busca #}
+<div class="mb-6 flex flex-wrap items-center gap-3 rounded-3xl bg-white p-3 shadow-card ring-1 ring-stone-200">
+    <form method="get" class="relative min-w-[220px] flex-1 sm:max-w-md">
+        {% icon 'search' 'pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500' %}
+        <input type="search" name="q" value="{{ q }}" placeholder="Buscar pessoa, notebook ou finalidade…"
+               class="w-full rounded-xl bg-stone-50 py-2 pl-9 pr-3 text-sm ring-1 ring-stone-200 placeholder:text-stone-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-stone-900">
+    </form>
+    {% if q %}<a href="{% url 'emprestimos' %}" class="btn btn-sm btn-fantasma">{% icon 'x' 'h-3.5 w-3.5' %}Limpar</a>{% endif %}
+    <a href="{% url 'relatorio' %}" class="btn btn-sm btn-contorno ml-auto">{% icon 'chart-column' 'h-3.5 w-3.5' %}Relatório de uso</a>
+</div>
+
+{# ================================================================ em andamento #}
+<article class="card mb-4">
+    <div class="flex items-center justify-between gap-3">
+        <div>
+            <h2 class="titulo-card">Em andamento</h2>
+            <p class="subtitulo">{{ ativos|length }} notebook{{ ativos|length|pluralize }} fora do laboratório</p>
+        </div>
+    </div>
+
+    <div class="mt-5 space-y-3">
+        {% for e in ativos %}
+        <div class="linha flex-wrap {% if e.atrasado %}bg-orange-50 ring-orange-200{% endif %}">
+            {% if e.atrasado %}<span class="tile-sm bg-orange-100 text-orange-600">{% icon 'clock-alert' 'h-5 w-5' %}</span>
+            {% elif e.agendamento %}<span class="tile-sm bg-emerald-100 text-emerald-600">{% icon 'calendar-check' 'h-5 w-5' %}</span>
+            {% else %}<span class="tile-sm bg-blue-100 text-blue-600">{% icon 'laptop' 'h-5 w-5' %}</span>{% endif %}
+            <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-medium"><a href="{% url 'notebook_detalhe' e.notebook.pk %}" class="hover:underline">{{ e.notebook }}</a> <span class="font-normal text-stone-600">com</span> {{ e.pessoa }}{% if e.contato %} <span class="font-normal text-stone-500">· {{ e.contato }}</span>{% endif %}</p>
+                <p class="truncate text-xs text-stone-600">
+                    saiu {{ e.retirado_em|date:"d/m H:i" }} ({{ e.retirado_em|naturaltime }}){% if e.registrado_por %} · por {{ e.registrado_por }}{% endif %}
+                    {% if e.agendamento %} · <a href="{% url 'agenda_detalhe' e.agendamento.pk %}" class="hover:underline">{{ e.agendamento.titulo }}</a>{% elif e.finalidade %} · {{ e.finalidade }}{% endif %}
+                </p>
+            </div>
+            {% if e.atrasado %}<span class="pill bg-orange-100 text-orange-700">Venceu {{ e.devolucao_prevista|date:"d/m H:i" }}</span>
+            {% elif e.devolucao_prevista %}<span class="text-xs text-stone-600">até {{ e.devolucao_prevista|date:"d/m H:i" }}</span>
+            {% else %}<span class="text-xs text-stone-500">sem prazo</span>{% endif %}
+            <form method="post" action="{% url 'emprestimo_devolver' e.pk %}">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="btn btn-sm btn-primario">{% icon 'undo-2' 'h-3.5 w-3.5' %}Devolver</button>
+            </form>
+        </div>
+        {% empty %}
+        <div class="vazio">{% icon 'check' 'mx-auto h-6 w-6 text-emerald-600' %}<p class="mt-2">{% if q %}Nenhum empréstimo ativo encontrado.{% else %}Nenhum notebook fora do laboratório agora.{% endif %}</p></div>
+        {% endfor %}
+    </div>
+</article>
+
+{# ================================================================ histórico #}
+<article class="card">
+    <h2 class="titulo-card">Histórico de devoluções</h2>
+    {% if pagina.object_list %}
+    <div class="mt-5 overflow-x-auto">
+        <table class="tabela">
+            <thead><tr><th>Notebook</th><th>Pessoa</th><th>Saída</th><th>Devolução</th><th>Duração</th></tr></thead>
+            <tbody>
+            {% for e in pagina %}
+            <tr>
+                <td class="font-medium"><a href="{% url 'notebook_detalhe' e.notebook.pk %}" class="hover:underline">{{ e.notebook }}</a></td>
+                <td>{{ e.pessoa }}{% if e.finalidade %}<p class="text-xs text-stone-500">{{ e.finalidade }}</p>{% endif %}</td>
+                <td class="whitespace-nowrap">{{ e.retirado_em|date:"d/m/y H:i" }}</td>
+                <td class="whitespace-nowrap">{{ e.devolvido_em|date:"d/m/y H:i" }}{% if e.recebido_por %}<p class="text-xs text-stone-500">recebido por {{ e.recebido_por }}</p>{% endif %}</td>
+                <td class="whitespace-nowrap text-stone-600">{{ e.retirado_em|timesince:e.devolvido_em }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if pagina.has_other_pages %}
+    <div class="mt-5 flex items-center justify-center gap-3 text-sm text-stone-600">
+        {% if pagina.has_previous %}<a href="?pagina={{ pagina.previous_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="btn-icone" aria-label="Página anterior">{% icon 'chevron-left' %}</a>{% endif %}
+        <span>página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+        {% if pagina.has_next %}<a href="?pagina={{ pagina.next_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}" class="btn-icone" aria-label="Próxima página">{% icon 'chevron-right' %}</a>{% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="vazio mt-5">{% icon 'history' 'mx-auto h-6 w-6 text-stone-500' %}<p class="mt-2">Nenhuma devolução registrada ainda.</p></div>
+    {% endif %}
+</article>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% load notelab %}{% comment %}
+    Um notebook em formato de linha (modo "lista" de notebooks/lista.html). Variáveis: nb
+{% endcomment %}{% with emp=nb.emprestimo_ativo baixa=nb.baixa_ativa %}{% estilo_notebook nb as e %}
+<div class="linha {{ e.anel }}" data-busca="{{ nb.numero|lower }} {{ nb.modelo|lower }} {{ emp.pessoa|default:''|lower }}">
+    <span class="tile-sm {{ e.tile }}">{% icon e.icone 'h-5 w-5' %}</span>
+    <div class="w-32 shrink-0">
+        <a href="{% url 'notebook_detalhe' nb.pk %}" class="font-medium hover:underline">{{ nb.numero }}</a>
+        <p class="truncate text-xs text-stone-600">{{ nb.modelo|default:"—" }}</p>
+    </div>
+    <p class="hidden min-w-0 flex-1 truncate text-sm text-stone-600 md:block">{% include 'componentes/info_notebook.html' with linha=1 %} · {% include 'componentes/info_notebook.html' with linha=2 %}</p>
+    <span class="pill ml-auto md:ml-0 {{ e.pill }}">{{ e.rotulo }}</span>
+    <div class="flex items-center gap-2">{% include 'componentes/acoes_notebook.html' %}</div>
+</div>
+{% endwith %}

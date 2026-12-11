@@ -1,0 +1,6 @@
+{% load humanize %}{% comment %}
+    As duas linhas de informação de um notebook (quem está com ele, motivo da baixa...).
+    Variáveis: nb, emp (empréstimo ativo), baixa (baixa ativa), linha (1 ou 2)
+{% endcomment %}{% if nb.quebrado %}{% if linha == 1 %}<strong class="font-medium text-stone-800">{{ baixa.motivo|default:"Sem descrição" }}</strong>{% else %}{% if baixa %}desde {{ baixa.registrado_em|date:"d/m/Y" }}{% if baixa.registrado_por %} · {{ baixa.registrado_por }}{% endif %}{% endif %}{% endif %}
+{% elif emp %}{% if linha == 1 %}<strong class="font-medium text-stone-800">{{ emp.pessoa }}</strong>{% else %}{% if emp.devolucao_prevista %}{% if emp.atrasado %}venceu {% else %}até {% endif %}{{ emp.devolucao_prevista|date:"d/m H:i" }}{% else %}saiu {{ emp.retirado_em|naturaltime }}{% endif %}{% endif %}
+{% else %}{% if linha == 1 %}Pronto para uso{% else %}{{ nb.observacoes|default:"Sem observações" }}{% endif %}{% endif %}

@@ -1,0 +1,18 @@
+{% load notelab %}{% comment %}
+    Botões de ação de um notebook (usado no card, na linha da lista e no detalhe).
+    Variáveis: nb
+{% endcomment %}{% if nb.disponivel %}
+    <a href="{% url 'emprestimo_novo' %}?notebook={{ nb.pk }}" class="btn btn-sm btn-primario">Emprestar {% icon 'arrow-right' 'h-3 w-3' %}</a>
+{% elif nb.emprestado %}
+    <form method="post" action="{% url 'notebook_devolver' nb.pk %}">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="btn btn-sm btn-contorno">{% icon 'undo-2' 'h-3.5 w-3.5' %}Devolver</button>
+    </form>
+{% else %}
+    <button type="button" class="btn btn-sm btn-aviso" data-modal="#modal-reparar"
+            data-action="{% url 'notebook_reparar' nb.pk %}" data-numero="{{ nb.numero }}">{% icon 'wrench' 'h-3.5 w-3.5' %}Reparado</button>
+{% endif %}
+{% if not nb.quebrado %}
+    <button type="button" class="btn-icone btn-icone-perigo" title="Dar baixa: marcar como quebrado" aria-label="Dar baixa em {{ nb.numero }}"
+            data-modal="#modal-baixa" data-action="{% url 'notebook_baixa' nb.pk %}" data-numero="{{ nb.numero }}">{% icon 'triangle-alert' %}</button>
+{% endif %}

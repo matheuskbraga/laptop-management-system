@@ -1,0 +1,27 @@
+{% load notelab %}{% comment %}
+    Card com uma lista ranqueada em barras horizontais (impressão-friendly, sem JavaScript).
+    Variáveis: titulo, subtitulo, itens ([{nome, total, pct}]), icone
+{% endcomment %}<article class="card">
+    <div class="flex items-center justify-between">
+        <h2 class="titulo-card-sm">{{ titulo }}</h2>
+        <span class="tile-sm bg-stone-100 text-stone-700">{% icon icone 'h-5 w-5' %}</span>
+    </div>
+    <p class="subtitulo">{{ subtitulo }}</p>
+    {% if itens %}
+    {% with maior=itens.0.total %}
+    <ul class="mt-4 space-y-3">
+        {% for item in itens %}
+        <li>
+            <div class="flex items-baseline justify-between gap-3 text-sm">
+                <span class="truncate {% if item.nome == 'Outros' %}text-stone-500{% else %}font-medium{% endif %}" title="{{ item.nome }}">{{ item.nome }}</span>
+                <span class="shrink-0 tabular-nums text-stone-600"><span class="font-medium text-stone-900">{{ item.total }}</span> · {{ item.pct }}%</span>
+            </div>
+            <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-stone-200"><span class="block h-full rounded-full {% if forloop.first %}bg-amber-500{% else %}bg-stone-700{% endif %}" style="width:{{ item.total|porcento:maior }}%"></span></div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% endwith %}
+    {% else %}
+    <p class="mt-4 text-sm text-stone-600">Sem saídas no período.</p>
+    {% endif %}
+</article>
